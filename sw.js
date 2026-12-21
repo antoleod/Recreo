@@ -1,4 +1,4 @@
-const CACHE = 'recreo-9f505149ac07';
+const CACHE = 'recreo-b912eb0d52ff';
 const FILES = ["./","assets/index-C9f_Kch4.js","assets/index-BNBz4J-K.css","icon-180.png","icon-192.png","icon-512.png","manifest.webmanifest"];
 
 self.addEventListener('install', (event) => {
@@ -19,8 +19,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.open(CACHE).then((c) => c.match('./'))));
+    event.respondWith(fetch(request).catch(() => caches.open(CACHE).then((c) => c.match('./', { ignoreVary: true }))));
     return;
   }
-  event.respondWith(caches.open(CACHE).then((c) => c.match(request)).then((hit) => hit || fetch(request)));
+  event.respondWith(caches.open(CACHE).then((c) => c.match(request, { ignoreVary: true })).then((hit) => hit || fetch(request)));
 });
