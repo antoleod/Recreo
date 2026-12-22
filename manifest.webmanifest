@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Recreo",
   "short_name": "Recreo",
-  "description": "Juegos cortos para jugar entre amigos en el mismo iPad.",
+  "description": "Juegos para la familia y los amigos, en un iPad o en varios.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
