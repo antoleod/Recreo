@@ -1,5 +1,5 @@
-const CACHE = 'recreo-18630d124450';
-const FILES = ["./","assets/index-DuMezGMW.js","assets/index-qmwyPmsu.css","icon-180.png","icon-192.png","icon-512.png","licencias.txt","manifest.webmanifest"];
+const CACHE = 'recreo-7ff270e5f125';
+const FILES = ["./","assets/index-C7WKKtxT.js","assets/index-D-n1bHKi.css","icon-180.png","icon-192.png","icon-512.png","licencias.txt","manifest.webmanifest"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
