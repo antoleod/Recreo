@@ -4,6 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Recreo</title>
+    <script>
+      // En una tele se abre su propia página, más ligera.
+      if (/SMART-TV|SmartTV|Web0S|BRAVIA|GoogleTV|Android TV|MiTV/i.test(navigator.userAgent)) location.replace('tele.html' + location.hash);
+    </script>
     <meta name="description" content="Juegos cortos para jugar entre amigos, en un iPad o en varios." />
     <meta name="theme-color" content="#1d2b64" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -13,8 +17,9 @@
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <script type="module" crossorigin src="./assets/index-D_GzkbQ_.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cm1vPH68.css">
+    <script type="module" crossorigin src="./assets/index-UgQdv-2Q.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/contest-dtJjMO78.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-E7fxnGtT.css">
   </head>
   <body>
     <div id="app"></div>
