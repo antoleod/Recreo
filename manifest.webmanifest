@@ -1,11 +1,12 @@
 {
-  "id": "./",
+  "id": "/Recreo/",
   "name": "Recreo",
   "short_name": "Recreo",
   "description": "Juegos para la familia y los amigos, en un iPad o en varios.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
+  "categories": ["games", "kids"],
   "display": "standalone",
   "background_color": "#1d2b64",
   "theme_color": "#1d2b64",
