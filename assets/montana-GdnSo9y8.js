@@ -1,1 +1,0 @@
-import{D as e,j as t}from"./textos-CQQUg1Va.js";import{l as n}from"./juego-CWn1tLG6.js";var r={aire:t,cielo:e,obra:n};export{r as montana};
