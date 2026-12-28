@@ -162,3 +162,30 @@
   #asfalto #atlas { gap:5px;padding:9px }
   #asfalto #atlas button { padding:5px 9px }
 }
+
+#asfalto #inclinar { font-size:clamp(11px,3vw,15px);background:#173655 }
+#asfalto #inclinar[aria-pressed=true] { background:#80faff;color:#081328 }
+#asfalto #sensor {
+  position:absolute;bottom:calc(145px + env(safe-area-inset-bottom));left:3%;max-width:60%;
+  padding:7px 10px;color:#dcfaff;background:#081328d9;border-radius:12px;font-size:12px;
+  pointer-events:none
+}
+#asfalto #sensor:empty {display:none}
+@media(max-height:560px) {
+  #asfalto #sensor {bottom:5%;left:31%;max-width:38%;text-align:center}
+}
+#asfalto #elegir {position:relative}
+#asfalto #croquis {position:absolute;right:13px;top:6px;width:28%;height:25px}
+#asfalto #elegir strong {max-width:68%}
+#asfalto nav #inclinar {display:none}
+#asfalto nav #sensor {
+  position:absolute;bottom:auto;left:50%;top:105%;transform:translateX(-50%);width:max-content;
+  max-width:90vw;background:#09172bf7
+}
+@media(any-pointer:coarse),(max-width:760px) {
+  #asfalto nav #inclinar {display:block}
+  #asfalto nav > * {font-size:clamp(11px,3.3vw,14px);padding:10px 9px}
+}
+@media(max-height:560px) {
+  #asfalto #croquis {top:2px;height:18px}
+}

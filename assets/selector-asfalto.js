@@ -37,7 +37,7 @@ export function selector(raiz,elegir) {
           const id=fila[2]
           nombre.textContent+=', '+f.codigo+' · '+(id<0?'GEOID '+(-id):indice.condados[id])
         }
-        info.textContent=[distancia(p.meta),p.terreno,p.hora,p.clima].join(' · ')
+        info.textContent=[distancia(p.meta),indice?p.terreno:p.nombre,p.hora,p.clima].join(' · ')
         boton.append(nombre,info)
         boton.onclick=()=>{dialogo.close();elegir(f)}
         fragmento.append(boton)

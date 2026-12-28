@@ -141,7 +141,10 @@ export function paisaje(canvas) {
       const m=motos[i]
       p.raiz.visible=!!m && Math.abs(m.s-s)<145
       if(!p.raiz.visible) return
-      p.pose(estado ? m : null)
+      // Anticipar el viraje con el cuerpo aunque el piloto no pulse flechas.
+      const curva=pendiente(m.s+14)-pendiente(m.s-8)
+      const apoyo=m.vuelo ? 0 : curva*Math.min(1,(m.v||0)/52)
+      p.pose(estado ? {...m,giro:Math.max(-1,Math.min(1,m.giro+apoyo))} : null)
       p.raiz.position.set(centro(m.s)+m.x,altura(m.s)+.013+(m.z||0),-m.s)
       p.raiz.rotation.order='YXZ'
       p.raiz.rotation.y=-Math.atan(pendiente(m.s))-(m.giro||0)*.20
@@ -155,6 +158,9 @@ export function paisaje(canvas) {
       camara.fov=(retrato?55:60)+motos[yo].v*.074+(motos[yo].turbo>0?4:0)
       camara.position.set(x-pendiente(s)*d,altura(s-d)+2.22+salto*.86,-s+d)
       camara.lookAt(centro(s+15)+motos[yo].x*.83,altura(s+15)-.61+salto*.49,-s-15)
+      // Balanceo suave al entrar en curva, sin alterar la trayectoria.
+      const inclinacion=(pendiente(s+12)-pendiente(s-5))*.125+(motos[yo].giro||0)*.033
+      camara.rotateZ(inclinacion*Math.min(1,motos[yo].v/52))
     } else {
       const a=orbita?.angulo ?? .12
       const elev=orbita?.elevacion ?? .156

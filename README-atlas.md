@@ -2,6 +2,12 @@
 
 [Jugar en Recreo](https://antoleod.github.io/Recreo/#asfalto) · [Controles, red y solución de problemas](README-asfalto.md) · [Arte de Marea 09](README-rediseno.md)
 
+## Atlas v3 · conducción y paisajes
+
+Los 27 países tienen un itinerario propio en `assets/destinos-asfalto.js`. Cada fila define el nombre, entorno, hora, clima, separación entre vértices, amplitud, giros, rasantes y color de señalización. La miniatura muestra los primeros 800 metros. Las ubicaciones de EE. UU. conservan la generación por semilla. Los sectores de relieve, túneles, puentes y rampas usan las mismas coordenadas en el simulador y en el renderizador.
+
+El acelerador se mantiene activo al soltar el freno. En el móvil, **Inclinar** solicita permiso y calibra la posición neutra. El juego admite las dos orientaciones horizontales y vertical. La zona muerta de 3° filtra el temblor. El giro alcanza el máximo a 23° y las flechas prevalecen. Si faltan lecturas o se rechazan los permisos, siguen disponibles los botones. Para probarlo usa la URL HTTPS publicada. Ambos jugadores deben actualizar la página para usar las salas v3.
+
 ## Investigación y decisión
 
 Usamos dos funciones MIT y la representación longitudinal de Marea 09. El eje z siempre decrece con la distancia. Así se evitan cruces entre tramos separados y se conservan las coordenadas del combate y de las instantáneas de red. Son carreras abiertas de punto a punto. Los trazados y el tiempo atmosférico son ficticios.
@@ -45,15 +51,17 @@ https://github.com/dr5hn/countries-states-cities-database | [ODbL v1.0](https://
 2. Hay tres rampas ámbar de 16 m por 1,9 m de alto. Al salir, la velocidad vertical es el 14 % de la velocidad de avance y la gravedad arcade vale 19 m/s². Superar 3 m/s verticales da 20 de Pulso. Soltar el giro antes de tocar tierra y aterrizar dentro de los 4,8 m centrales a cada lado suma 25. Un giro fuerte o caer al borde resta 20 de estabilidad.
 3. Hay dos vías verdes elevadas de 144 m y 2,84 m de ancho, una por lado. Permiten 84 m/s frente a 69 en carretera. Mantener el centro entre las dos balizas alternas otorga 35 de Pulso. Rozar el pretil anula el premio y la velocidad extra. Chocar con una baliza resta 15 de estabilidad y reduce la velocidad al 61 %.
 4. Q y E mantienen el ataque lateral de 2,85 m y 100°. La diferencia de altura debe ser inferior a 1,15 m. Cuatro golpes de 25 derriban, conceden 35 de Pulso al atacante y dejan al rival fuera 2 s. El Pulso tiene tope de 100. Mayús o el botón Turbo gastan 30 en tierra y permiten 92 m/s durante 1,55 s. Mantener pulsado puede consumir otra carga.
-5. El anfitrión elige antes de crear sala. El protocolo v2 incluye ficha y semilla en las instantáneas a unos 20 Hz. El invitado reconstruye al iniciar ronda, interpola posición y altura y responde solo con botones y ronda. Las versiones de sala anteriores están aisladas.
+5. El anfitrión elige antes de crear sala. El protocolo v3 incluye ficha y semilla en las instantáneas a unos 20 Hz. El invitado reconstruye al iniciar ronda, interpola posición y altura y responde con la ronda y una máscara de 16 bits, ocho para los botones y ocho para el giro analógico con signo. Las versiones de sala anteriores están aisladas.
 
 ## Prueba y presupuesto
 
-Ejecutar `python3 -m http.server 8080 --bind 0.0.0.0` y abrir http://localhost:8080/#asfalto. En España mantener W sin girar hasta obtener 45 de Pulso, activar Mayús y entrar en el primer arco verde por la derecha. Cambiar a EE. UU., escribir Denver y elegir CO. El escaparate permite recorrer el trazado con la barra.
+Ejecutar `python3 -m http.server 8080 --bind 0.0.0.0` y abrir http://localhost:8080/#asfalto. En España dejar acelerar sin girar hasta obtener 45 de Pulso, activar Mayús y seguir el aviso del próximo arco verde. Cambiar a EE. UU., escribir Denver y elegir CO. El escaparate permite recorrer el trazado con la barra.
 
-En otro equipo de la misma red abrir http://IP-DEL-ANFITRION:8080/#asfalto o usar ambos la página pública. Hace falta Internet para señalizar. Crear sala en Denver e introducir las cuatro cifras en el invitado con España preseleccionada. Verificar que ambos ven Denver y la misma distancia, que Q del invitado derriba al anfitrión detenido y que tras cruzar meta ambos pueden repetir la misma ruta. Ver [diagnóstico de NAT y firewall](README-asfalto.md).
+En otro equipo de la misma red abrir http://IP-DEL-ANFITRION:8080/#asfalto o usar ambos la página pública. Hace falta Internet para señalizar. Crear sala en Denver e introducir las cuatro cifras en el invitado con España preseleccionada. Verificar que ambos ven Denver y la misma distancia, que Q del invitado derriba al anfitrión si mantienen el mismo ritmo y que tras cruzar meta ambos pueden repetir la misma ruta. Ver [diagnóstico de NAT y firewall](README-asfalto.md).
 
 El perfil ligero se selecciona con puntero grueso o ancho inferior a 780 px. Reduce resolución, modelos y horizonte y omite el halo HDR. El decorado usa sectores desechables de 120 m, detalle reducido más allá de 125 m e instancias de balizas. El suelo continuo conserva la ruta completa activa.
+
+Medición histórica de Atlas v2, anterior al rediseño de las rutas.
 
 |Dos motos, 314 m|Llamadas|Triángulos|FPS equivalentes de software|
 |---|---:|---:|---:|

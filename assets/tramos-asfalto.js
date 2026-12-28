@@ -87,16 +87,16 @@ export function variantes(raiz) {
 export function horizonte(fondo) {
   const {terreno,estilo}=pista
   const azar=i=>Math.abs(Math.sin(i*37.71+estilo%8191))
-  if(terreno==='Montañoso') {
-    fondo.children.forEach(m=>{m.visible=false})
+  if(terreno==='Montañoso' || terreno==='Forestal') {
+    if(terreno==='Forestal') fondo.scale.y=.48
     const crestas=new Lote()
     for(const radio of [78,136]) {
       const filas=[]
       for(const f of [0,.62,.82,1]) {
         filas.push(Array.from({length:92},(_,i)=>{
           const a=i*Math.PI/46
-          const r=radio*(.52+.46*f)+azar(i)*9
-          const y=-18+f*(26+azar(i*5)*32+18*Math.sin(a*4)**2)
+          const r=radio*(.70+.30*f)+azar(i)*9
+          const y=-24+f*(31+azar(i*5)*22+11*Math.sin(a*4)**2)
           const c=f===1 ? 0xc6deec : f>.7 ? 0x607a99 : f ? 0x29466c : 0x081328
           return [Math.sin(a)*r,y,Math.cos(a)*r,new T.Color(c)]
         }))
@@ -118,4 +118,74 @@ export function horizonte(fondo) {
     fondo.add(chimeneas)
   } else if(terreno==='Costero') fondo.scale.y=.61
   else fondo.scale.y=1.38
+}
+
+// Relieve próximo en coordenadas de la pista. Los extremos de sectores
+// contiguos comparten la misma muestra, incluso en el cambio de detalle.
+export function orillas(inicio,metal,luz,ligero,relieve) {
+  const {paisaje,estilo,neon,clima}=pista
+  const roca=paisaje==='Acantilado', bosque=paisaje==='Bosque', alpes=paisaje==='Alpes'
+  const nieve=clima==='Nieve' || alpes
+  const semilla=estilo%977
+  const azar=i=>.5+.5*Math.sin(i*37.31+semilla)
+  const ladoMar=estilo%2?1:-1
+  const frio=[0x132940,0x354966,0x536e87,0xacc7d6,0xf3ffff]
+  const caliza=[0x412742,0x8c4642,0xce7350,0xffbb78,0xf5c58b]
+  const bosqueVerde=[0x0d2931,0x164849,0x23634e,0x417e60,0x699661]
+  for(const l of [-1,1]) {
+    if(alpes || bosque || (roca && l!==ladoMar)) {
+      const paleta=roca ? caliza : nieve ? frio : bosqueVerde
+      const filas=[]
+      for(let s=inicio;s<=inicio+120;s+=6) {
+        const valle=.5+.5*Math.sin(s*.023+semilla+l*2)
+        const fondo=azar(s+l)
+        const alto=bosque ? 3+valle*6 : (alpes?38:17)*(.32+.68*valle)+fondo*6
+        const base=9+fondo*2+valle*3
+        const perfil=[[8,-24],[base,-2],[base+1,alto*.23],[base+4,alto*.43],
+          [base+5+azar(s)*6,alto*.47],[base+10,alto*.84],[base+15,alto],[base+32,alto*.22]]
+        filas.push(perfil.map(([x,y],j)=>{
+          const tono=paleta[[0,0,1,2,1,3,4,0][j]]
+          return [...punto(l*x,y,s),new T.Color(tono).multiplyScalar(.56+.6*azar(s+j))]
+        }))
+        if(bosque && s<inicio+120) {
+          const h=5+azar(s+3*l)*12, x=l*(base+1.6)
+          // Copa irregular escalonada y contraluz en los extremos de las ramas.
+          const capas=[[-.4,.28],[.24,.23],[.21,2.4],[.53,1.1],[.49,2],[.74,.65],[.69,1.3],[1,.04]]
+          metal.perfil(capas.map(([t,r],i)=>[...punto(x,h*t,s),r,r,
+            i<2 ? 0x332332 : i%2 ? (nieve?0xd9fbff:0x5ca079) : 0x0b3439]),0,ligero?5:8)
+        }
+      }
+      relieve.anillos(filas,false)
+    }
+    for(let s=inicio+12;s<inicio+120;s+=40) {
+      const h=12+azar(s+l)*18
+      if(paisaje==='Velas' || (roca && l===ladoMar && s%120===52)) {
+        // Velas tensadas entre mástiles curvos, con costura luminosa.
+        const filas=[]
+        for(let i=0;i<=10;i++) {
+          const t=i/10
+          filas.push([0,.5,1].map(u=>[...punto(l*(24+5*t+6*Math.sin(u*Math.PI)*(1-t)),
+            -12+(h+12)*t,s+(u-.5)*25*(1-t*t)+t*8),new T.Color(u===.5?0xffffff:0x7ca9c8)]))
+        }
+        metal.anillos(filas,false)
+        luz.tubo(filas.map(f=>f[0].slice(0,3)),.12,neon,4)
+        for(const i of [3,4,8]) luz.tubo(filas[i].map(p=>p.slice(0,3)),.17,neon,5)
+      } else if(paisaje==='Puerto') {
+        // Grúas de carga con pluma en voladizo, cables y luces de gálibo.
+        const p=(x,y,d)=>punto(x*l,y,s+d)
+        const cima=p(20,h,0)
+        metal.tubo([p(14,-15,-6),cima,p(27,-15,6)],.84,0xe06b32,6)
+        metal.tubo([p(27,h*.48,-12),p(12,h*.61,17)],.65,0xee8d38,6)
+        for(const d of [-12,8,17]) metal.tubo([cima,p(d<0?27:12,h*.59,d)],.1,0x284362,4)
+        luz.tubo([p(26,h*.48,-12),p(11,h*.61,17)],.14,neon,4)
+        luz.tubo([cima,p(20,h+1,0)],.27,0xff4242,5)
+      } else if(paisaje==='Metrópolis') {
+        // Fachadas escalonadas con coronación oblicua.
+        const torre=(y,r)=>[...punto(l*(18+y*.09),y,s),r,6]
+        metal.perfil([torre(-22,5),torre(h*.8,5),torre(h,2)],0x203857,8,.52)
+        for(let j=0;j<7;j++) luz.tubo([punto(l*(12.8+j*.27),j*3,s-4),
+          punto(l*(12.8+j*.27),j*3,s+4)],.11,j%3?0x4279a2:neon,4)
+      }
+    }
+  }
 }

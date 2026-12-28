@@ -116,7 +116,10 @@ function mover(m, teclas) {
     }
     return
   }
-  const giro = Number(!!(teclas & DER)) - Number(!!(teclas & IZQ))
+  // El byte alto guarda un giro analógico con signo. El bajo sigue siendo
+  // la máscara de botones. El anfitrión limita también la entrada remota.
+  const analogico=limitar(((teclas<<16)>>24)/127,-1,1)
+  const giro = teclas & (IZQ|DER) ? Number(!!(teclas & DER)) - Number(!!(teclas & IZQ)) : analogico
   m.giro += (giro - m.giro) * .19
   if ((teclas & TURBO) && !m.turbo && m.pulso>=30 && !m.vuelo) {
     m.pulso-=30
@@ -127,9 +130,12 @@ function mover(m, teclas) {
   const aceleracion = teclas & FRENO ? -27 : m.turbo ? 34 : teclas & GAS ? (rapido?24:12) : -5
   m.v = limitar(m.v + aceleracion * PASO, 0, tope)
   const avance = m.v * PASO
-  // La dirección asistida sigue parte de la curva. El piloto corrige el resto.
+  // La inercia empuja al exterior según cambia el rumbo. La asistencia
+  // inicial permite aprender el primer salto sin corregir la dirección.
+  const delta=pendiente(m.s+avance)-pendiente(m.s)
+  const inercia=delta*5.2*(m.v/69)**2*limitar((m.s-pista.rampas[0].fin-85)/65,0,1)
   m.x = limitar(m.x + m.giro * (m.vuelo ? .48 : 1) * Math.min(11 * PASO, avance * .65)
-    - .32 * (centro(m.s + avance) - centro(m.s)), -6, 6)
+    - inercia, -6, 6)
   m.s += avance
   acrobacias(m,m.s-avance)
 }

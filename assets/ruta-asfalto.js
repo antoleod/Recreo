@@ -1,7 +1,7 @@
 import * as T from './three-asfalto.js'
 import { Lote } from './modelo-asfalto.js'
 import { centro, META, pista, altura, ambiente } from './circuitos-asfalto.js'
-import { variantes, horizonte } from './tramos-asfalto.js'
+import { variantes, horizonte, orillas } from './tramos-asfalto.js'
 export { altura, cuesta, ambiente } from './circuitos-asfalto.js'
 
 const ruido = `
@@ -45,6 +45,10 @@ function firmamento(escena) {
       float y=d.y;
       vec3 cielo=mix(vec3(.87,.285,.19),vec3(.095,.145,.38),smoothstep(-.035,.16,y));
       cielo=mix(cielo,vec3(.006,.019,.082),smoothstep(.115,.47,y));
+      // Nubes estratificadas y aureola solar. El norte recibe cortinas de aurora.
+      vec2 uv=d.xz/max(.06,y+.09);
+      float nube=.62*noise2(uv*vec2(1.2,3.)+fase*9.)+.38*noise2(uv*vec2(3.8,8.));
+      cielo+=vec3(.44,.33,.32)*smoothstep(.48,.88,nube)*smoothstep(.025,.25,y);
       vec3 astro=normalize(vec3(fase*.85-.42,.205+fase*.077,-1.));
       vec3 local=d-astro;
       vec2 p=vec2(dot(local,normalize(cross(astro,vec3(0,1,0)))),local.y);
@@ -54,6 +58,11 @@ function firmamento(escena) {
       vec2 estrellas=d.xy*510.;
       cielo+=step(.997,hash(floor(estrellas)))*(1.-smoothstep(0.,.25,length(fract(estrellas)-.5)))*smoothstep(.11,.35,y);
       if(visible>.5){
+        ${pista.hora==='Noche' && pista.f.lat>5500 ? `
+        float banda=y-.25-.093*sin(d.x*7.+fase*10.)-.05*sin(d.x*17.);
+        cielo+=vec3(.05,3.8,1.8)*exp(-abs(banda)*11.)*(.23+noise2(vec2(d.x*125.,y*.4)));
+        ` : ''}
+        ${pista.paisaje==='Metrópolis' || pista.paisaje==='Puerto' ? `
         vec2 u=mat2(.954,-.3,.3,.954)*p;
         float aro=length(u*vec2(1.,6.1));
         float bandas=smoothstep(.165,.173,aro)*(1.-smoothstep(.29,.295,aro));
@@ -70,6 +79,10 @@ function firmamento(escena) {
           cielo+=vec3(1.,.72,.42)*pow(1.-n.z,3.);
           if(u.y<0.) cielo+=anillos;
         }
+        ` : `
+        cielo+=vec3(3.5,1.4,.46)*exp(-radio*10.);
+        cielo+=vec3(5.,3.4,1.46)*(1.-smoothstep(.045,.048,radio));
+        `}
       }
       vec2 ondas=d.xz/max(.015,abs(y));
       float bruma=noise2(ondas*vec2(.65,2.7))+noise2(ondas*vec2(2.,6.))*.4;
@@ -99,7 +112,7 @@ function calzada(escena) {
   cinta.anillos(filas,false)
   const material = new T.ShaderMaterial({
     side:T.DoubleSide, vertexColors:true,
-    uniforms:{meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
+    uniforms:{neon:{value:new T.Color(pista.neon)},meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
     vertexShader:`
       varying vec2 uvPista;
       varying float dist;
@@ -111,7 +124,7 @@ function calzada(escena) {
     fragmentShader:`
       varying vec2 uvPista;
       varying float dist;
-      uniform vec3 a,b;
+      uniform vec3 a,b,neon;
       uniform float meta,agua;
       ${ruido}
       float linea(float x,float w){
@@ -130,20 +143,24 @@ function calzada(escena) {
       }
       void main(){
         float x=abs(uvPista.x),s=uvPista.y;
-        float tramo=mod(s+${(pista.estilo%3)*40}.0,${960+(pista.estilo%4)*120}.0);
-        float interior=smoothstep(532.,555.,tramo)*(1.-smoothstep(762.,788.,tramo));
+        float tramo=mod(s,${pista.ciclo}.0);
+        float interior=smoothstep(${pista.tunel-8}.0,${pista.tunel+10}.0,tramo)*
+          (1.-smoothstep(${pista.fin-15}.0,${pista.fin+8}.0,tramo));
         float veta=noise2(uvPista*vec2(3.,16.))*.45+noise2(uvPista*vec2(1.,2.))*.55;
         float grano=(hash(floor(uvPista*145.))-.5)*(1.-smoothstep(3.,24.,dist));
         vec3 base=vec3(.028,.048,.083)*(.53+veta+grano*.53);
         float destello=pow(max(0.,1.-abs(uvPista.x-1.6)/4.3),3.);
         base+=mix(vec3(.31,.095,.044),vec3(.015,.149,.246),interior)*destello*(.6+agua)*veta*smoothstep(3.,38.,dist);
-        base+=vec3(.009,.17,.22)*veta*exp(-abs(x-5.64)*1.6);
+        base+=neon*.29*veta*exp(-abs(x-5.64)*1.6);
         base+=vec3(.013,.083,.15)*interior*pow(.5+.5*cos(s*.7854),4.)*veta;
         base*=1.-.5*linea(mod(s,12.)-6.,.019)-.46*linea(x-3.52,.012);
         base+=vec3(.43,.57,.67)*linea(x-1.76,.054)*step(5.,mod(s,8.));
         base+=vec3(.66,.79,.87)*linea(x-5.16,.061);
-        base+=vec3(.09,.87,1.2)*linea(x-5.43,.026);
-        base+=vec3(1.25,.25,.031)*linea(x-5.94,.27)*step(.89,mod(s+x,2.6));
+        base+=neon*1.35*linea(x-5.43,.026);
+        base+=neon*1.2*linea(x-5.94,.27)*step(.89,mod(s+x,2.6));
+        // Caucho en la trazada y marcas transversales en la parrilla.
+        base*=1.-.24*exp(-pow(abs(x-.87)*2.8,2.))*veta;
+        if(abs(s-4.)<.22) base=mix(base,vec3(.86),step(x,5.));
         if(abs(s-meta)<1.) base=mix(vec3(.025),vec3(.92),mod(floor(uvPista.x*2.)+floor(s*2.),2.));
         base*=contacto(a,vec3(.9,.06,.02))*contacto(b,vec3(.03,.46,.74));
         base=mix(base,vec3(.34,.21,.23),smoothstep(40.,200.,dist));
@@ -162,15 +179,18 @@ const corte = (x,h,s) => [centro(s)+x,altura(s)+h,-s]
 
 function arco(metal,luz,s,tunel,ligero) {
   const pasos=ligero ? 12 : 20
+  const alturaArco=10.6+pista.estilo%7
+  const anguloso=['Puerto','Alpes','Metrópolis'].includes(pista.paisaje)
   const lado = Math.floor(s/40)%2 ? 1 : -1
   const contorno = (radio,desfase) => Array.from({length:pasos+1},(_,i) => {
     const t = i*Math.PI/pasos
-    const h = Math.sin(t)*(tunel ? 10.4 : 13.6)*radio
-    return corte(lado*(Math.cos(t)*8.55*radio + (tunel ? 0 : h*.265)),h-.35,s+desfase+h*.35)
+    const perfil=anguloso ? Math.min(1,Math.sin(t)*1.48) : Math.sin(t)
+    const h = perfil*(tunel ? 10.4 : alturaArco)*radio
+    return corte(lado*(Math.cos(t)*8.55*radio + (tunel ? 0 : h*(anguloso?.07:.265))),h-.35,s+desfase+h*.35)
   })
   metal.tubo(contorno(1,0),tunel ? .36 : .53,claro,ligero ? 5 : 8,guia)
   if (!tunel && !ligero) metal.tubo(contorno(1.07,0),.32,negro,6,guia)
-  luz.tubo(contorno(.946,0),.078,tunel ? cian : hielo,ligero ? 3 : 5,guia)
+  luz.tubo(contorno(.946,0),.078,pista.neon,ligero ? 3 : 5,guia)
   // El arco se empotra en ménsulas bajo los dos bordes del tablero.
   for (const l of [-1,1]) {
     metal.perfil([[...corte(l*5.7,-1.13,s),.47,.74],
@@ -191,7 +211,7 @@ function arco(metal,luz,s,tunel,ligero) {
   }
 }
 
-function sector(inicio,estructura,led,ligero) {
+function sector(inicio,estructura,led,ligero,roca) {
   const grupo = new T.Group(), metal = new Lote(), luz = new Lote()
   for (const l of [-1,1]) {
     const borde = [[6.66,-1.35],[6.66,.08],[6.89,.63],[7.25,.63],[7.54,-1.07],[7,-1.35]]
@@ -199,8 +219,18 @@ function sector(inicio,estructura,led,ligero) {
     for(let s=inicio;s<=inicio+120;s+=2)
       filas.push(borde.map(([x,h],i)=>[...corte(l*x,h,s),new T.Color([negro,azul,claro,azul,negro,azul][i])]))
     metal.anillos(filas)
-    luz.tubo(filas.map(f=>[f[2][0]-l*.06,f[2][1]-.036,f[2][2]]),.049,cian,5)
+    luz.tubo(filas.map(f=>[f[2][0]-l*.06,f[2][1]-.036,f[2][2]]),.049,pista.neon,5)
     for(let s=inicio;s<inicio+120;s+=12) {
+      // Flechas en el exterior de los virajes cerrados.
+      const curva=centro(s+14)+centro(s-14)-2*centro(s)
+      if(curva*l < -2.6 && ambiente(s)!=='Galería') {
+        const d=7.68*l
+        metal.tubo([corte(d,0,s),corte(d,2.4,s)],.085,azul,5)
+        for(const delta of [0,.62]) {
+          const flecha=[[.43,2.98],[0,2.38],[.43,1.78]]
+          luz.tubo(flecha.map(([x,y])=>corte(d+l*(x+delta),y,s-.14)),.117,pista.neon,5,guia)
+        }
+      }
       // Aletas de balizamiento inclinadas, situadas fuera del límite de giro.
       const puntos = [[7.31,.1,0],[7.45,.95,.27],[7.46,1.21,.45]]
       metal.perfil(puntos.map(([x,y,d])=>[...corte(x*l,y,s+d),.105,.18]),azul,6)
@@ -227,6 +257,9 @@ function sector(inicio,estructura,led,ligero) {
   metal.anillos(tablero)
   for(let l of [-1,1]) metal.perfil([[...corte(l*1,-30,inicio),1.5],[...corte(l*2,-6,inicio),1],
     [...corte(l*5,-1,inicio),1.8]],azul,8)
+  const relieve=new Lote()
+  orillas(inicio,metal,luz,ligero,relieve)
+  if(relieve.indices.length) relieve.malla(grupo,roca)
   metal.malla(grupo,estructura)
   luz.malla(grupo,led)
   return grupo
@@ -297,18 +330,35 @@ export function ruta(escena,ligero) {
   mar.rotation.x=-Math.PI/2
   escena.add(mar)
   const sombras=calzada(escena)
-  const fondo=ciudad(escena,ligero)
+  const urbano=['Metrópolis','Puerto'].includes(pista.paisaje)
+  const fondo=urbano ? ciudad(escena,ligero) : new T.Group()
+  if(!urbano) escena.add(fondo)
   horizonte(fondo)
   variantes(escena)
   const estructura=new T.MeshStandardMaterial({vertexColors:true,metalness:.34,roughness:.48,side:T.DoubleSide})
   const led=new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(1.45,1.45,1.45),side:T.DoubleSide})
   // Ventana acotada. Los sectores lejanos simplifican la sección del arco.
   // El material se comparte y sólo se libera al cambiar de circuito.
+  // Estratos en coordenadas mundiales para que la textura no se deslice
+  // al reciclar la geometría. El perfil ligero usa solo facetas y color.
+  const roca=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,flatShading:true,side:T.DoubleSide})
+  if(!ligero) roca.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 risco;\n'+shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nrisco=position;')
+    shader.fragmentShader='varying vec3 risco;\n'+ruido+shader.fragmentShader.replace(
+      '#include <color_fragment>',`#include <color_fragment>
+      vec2 uvR=vec2(risco.z+risco.x*.7,risco.y+risco.z*.065);
+      float falla=noise2(uvR*.34);
+      float estrato=noise2(uvR*vec2(.3,3.8)+falla*1.6);
+      float rocaFina=noise2(uvR*vec2(4.,14.));
+      diffuseColor.rgb*=.58+.42*falla+.35*estrato+.24*rocaFina;
+      `)
+  }
   const tramos=new Map()
   return (s,motos,orbita)=>{
     mar.position.set(0,-14,-s)
     fondo.visible=mar.visible=orbita || ambiente(s-24)!=='Galería' || ambiente(s+75)!=='Galería'
-    fondo.position.z=-s
+    fondo.position.set(centro(s),0,-s)
     const inicioMin=Math.max(-120,Math.floor((s-(orbita?190:26))/120)*120)
     const inicioMax=Math.floor((s+(ligero?170:220))/120)*120
     for(const [inicio,grupo] of tramos) {
@@ -325,7 +375,7 @@ export function ruta(escena,ligero) {
         previo.traverse(m=>m.geometry?.dispose())
         escena.remove(previo)
       }
-      const grupo=sector(inicio,estructura,led,baja)
+      const grupo=sector(inicio,estructura,led,baja,roca)
       grupo.userData.baja=baja
       tramos.set(inicio,grupo)
       escena.add(grupo)

@@ -12,7 +12,7 @@ python3 -m http.server 8080 --bind 0.0.0.0
 
 Abre http://localhost:8080/#asfalto o entra en Recreo y elige **Carreras y acción → Asfalto Salvaje**. Usa un navegador con WebGL 2 y aceleración gráfica. El protocolo file:// no sirve para los módulos ES.
 
-Pulsa **Jugar solo**. Acelera con W o ↑, frena con S o ↓ y gira con A/D o ←/→. Q golpea a la izquierda y E a la derecha. En pantalla táctil mantén Gas y pulsa a la vez una dirección o un golpe. Si sales al arcén pierdes velocidad. Gana quien cruza primero la meta. **Revancha** repite la carrera.
+Pulsa **Jugar solo**. El gas es automático. Frena con S o ↓ y gira con A/D o ←/→. Q golpea a la izquierda y E a la derecha. En el móvil puedes girar con las flechas o pulsar **Inclinar** antes o durante la carrera. Sujeta el móvil recto, permite el acceso al sensor y gira como un volante. Pulsa **Giro activo** para apagarlo. Para recalibrar, apágalo y actívalo de nuevo. El sensor requiere HTTPS y nunca se envían lecturas del teléfono al otro jugador. Si sales al arcén pierdes velocidad. Gana quien cruza primero la meta. **Revancha** repite la carrera.
 
 ## Dos dispositivos en la misma WiFi
 
@@ -23,8 +23,8 @@ Pulsa **Jugar solo**. Acelera con W o ↑, frena con S o ↓ y gira con A/D o �
 
 ## Comprobar la partida
 
-1. Acelera con el invitado. La moto turquesa debe avanzar también en la pantalla del anfitrión. Comprueba después el movimiento de la roja desde el otro dispositivo.
-2. Sin acelerar, al salir mantén E en el anfitrión o Q en el invitado. Cuatro golpes de 25 agotan la estabilidad. La moto se levanta dos segundos después con 100 puntos. Golpear hacia fuera debe fallar. El alcance es de 2,85 m y el sector de 100° se centra en el lateral.
+1. Frena y suelta el freno con el invitado. La moto turquesa debe avanzar también en la pantalla del anfitrión. Comprueba después el movimiento de la roja desde el otro dispositivo.
+2. Al salir mantén E en el anfitrión o Q en el invitado. Cuatro golpes de 25 agotan la estabilidad. La moto se levanta dos segundos después con 100 puntos. Golpear hacia fuera debe fallar. El alcance es de 2,85 m y el sector de 100° se centra en el lateral.
 3. Deja ganar a una moto. Contrasta los puestos y el tiempo de carrera, pide revancha en ambos y comprueba la nueva salida. Cierra la pestaña anfitriona para comprobar el aviso de desconexión.
 
 ## Si falla la conexión
