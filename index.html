@@ -17,6 +17,17 @@
     <link rel="apple-touch-icon" href="./icon-180.png" />
     <link rel="icon" href="./icon-192.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <script>
+      // Una pestaña que llegó con la caché antigua puede haber cargado el
+      // menú anterior antes de que el nuevo worker terminara de instalarse.
+      if (location.hash === '#asfalto' && navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          const menu = document.querySelector('#asfalto #opciones')
+          if ((!menu || menu.getClientRects().length) && !document.querySelector('#atlas[open]'))
+            location.reload()
+        }, { once: true })
+      }
+    </script>
     <script type="module" src="./assets/prep-asfalto.js"></script>
     <script type="module" crossorigin src="./assets/index-dR_kiA-J.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/mando-DxBCQPgE.js">

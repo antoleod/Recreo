@@ -1,7 +1,8 @@
+import { guardar, leer, crono } from './marcas-asfalto.js'
 import { inclinacion } from './inclinacion-asfalto.js'
 import { seleccionar, pista, distancia, valida } from './circuitos-asfalto.js'
 import { selector } from './selector-asfalto.js'
-import { TURBO, pendiente, salida, avanzar, interpolar, PASO, META, GAS, FRENO, IZQ, DER, GOLPE_I, GOLPE_D } from './motor-asfalto.js'
+import { TURBO, FONDO, salida, avanzar, interpolar, PASO, META, GAS, FRENO, IZQ, DER, GOLPE_I, GOLPE_D } from './motor-asfalto.js'
 import { ambiente } from './ruta-asfalto.js'
 import { paisaje } from './paisaje-asfalto.js'
 import { conectar } from './enlace-asfalto.js'
@@ -18,7 +19,7 @@ export function iniciar(app) {
     <div class="sombra"></div>
     <nav><a href="./">‹ Recreo</a><button id="sonido" aria-pressed="false">Sonido · OFF</button></nav>
     <section id="inicio">
-      <small><i></i> ATLAS &nbsp; / &nbsp; GAS AUTOMÁTICO</small>
+      <small><i></i> ATLAS 04 &nbsp; / &nbsp; <span id="marca"></span></small>
       <h1>ASFALTO<br><em>SALVAJE</em></h1>
       <button id="elegir"><strong></strong><span></span>
         <svg id="croquis" aria-label="Primeras curvas" viewBox="0 0 112 32">
@@ -31,8 +32,8 @@ export function iniciar(app) {
       </div>
       <div id="espera" hidden><strong></strong><button id="cancelar">Cancelar</button></div>
       <p id="aviso" role="status"></p>
-      <button id="ver">⟳ &nbsp; Escaparate 3D</button>
-      <footer>Gas automático · ↓ frena · Q / E golpe · Mayús turbo</footer>
+      <div id="ajustes"><button id="modo"></button><button id="ver">⟳ Escaparate 3D</button></div>
+      <footer>↑ acelera · ↓ frena · Q / E golpe · Mayús turbo</footer>
     </section>
     <section id="orbita" hidden>
       <div class="orb-bar">
@@ -51,14 +52,21 @@ export function iniciar(app) {
     </section>
     <section id="pista" hidden>
       <div id="hud"><strong></strong><div>Estabilidad <meter min="0" max="100"></meter></div><span></span></div>
-      <div id="tramo"><b></b><span></span></div>
+      <div id="tramo"><b></b><span></span><div id="curva"></div></div>
+      <button id="pausa" aria-label="Pausar contrarreloj">Ⅱ <span></span></button>
       <button id="turbo" data-m="128">Pulso 0</button>
       <output id="sensor" role="status"></output><div id="cuenta"></div>
       <div id="tacto">
         <div><button data-m="16">Q · Golpe</button><button data-m="4">◀︎</button><button data-m="8">▶︎</button></div>
-        <div><button data-m="32">Golpe · E</button><button data-m="2">Freno</button><button id="inclinar" aria-pressed="false">Inclinar</button></div>
+        <div><button data-m="32">Golpe · E</button><button data-m="2">Freno</button><button data-m="1">Gas</button><button id="inclinar" aria-pressed="false">Inclinar</button></div>
       </div>
     </section>
+    <dialog id="descanso">
+      <h2>Pausa</h2>
+      <button id="seguir">Continuar</button>
+      <button id="reiniciar">Reiniciar</button>
+      <button id="cambiar">Cambiar pista</button>
+    </dialog>
     <section id="fin" hidden><small></small><h2></h2><p></p>
       <button id="otra">Revancha</button><button id="salir">Menú</button>
     </section>
@@ -67,22 +75,44 @@ export function iniciar(app) {
   const $ = selector => raiz.querySelector(selector)
   const giroMovil=inclinacion($("#inclinar"),$("#sensor"))
   const dibujar = paisaje($('canvas'))
+  let automatico=leer('automatico')!==false
+  let reloj
+  function modo() {
+    $('#modo').textContent=automatico?'Gas automático':'Gas manual'
+    $('#modo').setAttribute('aria-pressed',String(automatico))
+    $('#tacto [data-m="1"]').textContent=automatico?'A fondo':'Gas'
+  }
+  $('#modo').onclick=()=>{
+    automatico=!automatico
+    guardar('automatico',automatico)
+    modo()
+  }
+  modo()
   function rotular() {
     const nombre=pista.f.nombre+' · '+pista.f.codigo
     $('#elegir strong').textContent=nombre+'  ▾'
     $('#elegir span').textContent=[distancia(META),pista.f.zona==="UE"?pista.nombre:pista.terreno,pista.hora,pista.clima].join(' · ')
-    // La miniatura muestra el trazado real de los primeros 800 metros.
-    const puntos=Array.from({length:111},(_,i)=>
-      (i+1)+','+(16-pista.centro(800*i/110)*.36).toFixed(2))
+    $('#marca').textContent=crono(pista).referencia
+    // Proyección de los primeros 800 m, basada en las coordenadas del mundo.
+    const huella=Array.from({length:111},(_,i)=>pista.centro(800*i/110))
+    const min=Math.min(...huella), max=Math.max(...huella)
+    const puntos=huella.map((x,i)=>{
+      const s=800*i/110
+      const u=1+110*pista.fondo(s)/pista.fondo(800)
+      return u.toFixed(1)+','+(29-26*(x-min)/Math.max(1,max-min)).toFixed(1)
+    })
     $('#croquis path').setAttribute('d','M'+puntos.join(' L'))
     $('#croquis').style.color='#'+pista.neon.toString(16).padStart(6,'0')
     $('#km').max=META
     $('#tramo b').textContent=nombre
     $('#fin small').textContent=nombre+' / '+distancia(META)
   }
+  const ultimo=leer('destino')
+  if(valida(ultimo)) seleccionar(ultimo)
   rotular()
   selector(raiz,f=>{
     seleccionar(f)
+    guardar('destino',f)
     rotular()
     dibujar(null,0)
   })
@@ -108,7 +138,7 @@ export function iniciar(app) {
     camara(1.02, .22, 3.65)
   }
   $('#volver').onclick = () => menu()
-  $('#perfil').onclick = () => camara(Math.PI/2 - Math.atan(pendiente(vistaLibre.s)), .07, 3.98)
+  $('#perfil').onclick = () => camara(Math.PI/2, .07, 3.98)
   $('#detalle').onclick = () => camara(-2.28, .235, 3.29)
   $('#mirador').onclick = () => camara(.53, .25, 50, pista.puente+64)
   $('#km').oninput = e => { vistaLibre.s = Number(e.target.value); mostrar() }
@@ -167,7 +197,9 @@ export function iniciar(app) {
     pendientes = 0
     for (const bit of pulsados.values()) valor |= bit
     // Gas asistido en las dos motos. El freno y los botones tienen prioridad.
-    if (!(valor & FRENO)) valor |= GAS
+    if (valor & FRENO) valor &= ~GAS
+    else if (valor & GAS) valor |= FONDO
+    else if (automatico) valor |= GAS
     const analogico=Math.round(giroMovil()*127)
     return valor | (listo ? REVANCHA : 0) | ((analogico & 255)<<8)
   }
@@ -205,7 +237,7 @@ export function iniciar(app) {
     yo = remoto = 0
     limpiar()
     $('#elegir').disabled = false
-    $('#ver').hidden = $('#inicio').hidden = $('#opciones').hidden = false
+    $('#ajustes').hidden = $('#inicio').hidden = $('#opciones').hidden = false
     $('#espera').hidden = $('#pista').hidden = $('#fin').hidden = true
     $('#aviso').textContent = error
     $('#espera strong').textContent = ''
@@ -221,7 +253,11 @@ export function iniciar(app) {
     $('#otra').disabled = false
     $('#otra').textContent = 'Revancha'
     $('#inicio').hidden = $('#fin').hidden = true
-    $('#tacto div:last-child').append($('#inclinar'))
+    reloj=crono(pista)
+    $('#pausa').hidden=s.motos.length!==1
+    $('#tramo b').textContent=pista.f.nombre+' · '+pista.f.codigo
+    $('#curva').textContent=''
+    $('#sensor').textContent=''
     $('#pista').append($('#sensor'))
     $('#pista').hidden = false
     raiz.classList.add('corriendo')
@@ -232,13 +268,20 @@ export function iniciar(app) {
     $('#fin').hidden = false
     $('#pista').hidden = true
     $('#fin h2').textContent = estado.ganador === 2 ? 'Empate' : estado.ganador === yo ? '1.º puesto' : '2.º puesto'
-    $('#fin p').textContent = 'Tiempo de carrera · ' + estado.tiempo.toFixed(2) + ' s'
+    const solo=estado.motos.length===1
+    const t=solo ? estado.motos[0].pasos[2] : estado.tiempo
+    $('#fin p').textContent='Tiempo · '+t.toFixed(2)+' s'
+    if(solo) {
+      $('#fin h2').textContent='Meta'
+      $('#fin p').textContent+=' · '+reloj.terminar(estado.motos[0])
+      $('#marca').textContent=crono(pista).referencia
+    }
   }
   function recibir(datos) {
     if (!yo) {
       // El anfitrión nunca acepta posiciones, tiempos o daño del invitado.
       if (datos?.ronda === estado?.ronda && Number.isInteger(datos.input))
-        remoto = datos.input & 65535
+        remoto = datos.input & 131071
       return
     }
     if (!Array.isArray(datos?.motos) || datos.motos.length !== 2) return
@@ -258,7 +301,7 @@ export function iniciar(app) {
     const id = ++solicitud
     yo = codigo ? 1 : 0
     $('#elegir').disabled = true
-    $('#ver').hidden = true
+    $('#ajustes').hidden = true
     $('#opciones').hidden = true
     $('#espera').hidden = false
     $('#aviso').textContent = 'Conectando con PeerJS…'
@@ -294,16 +337,30 @@ export function iniciar(app) {
     $('#otra').textContent = 'Esperando al rival…'
   }
 
+  const descanso=$('#descanso')
+  function pausar() {
+    if(!estado || estado.motos.length!==1 || estado.ganador>=0 || descanso.open) return
+    limpiar()
+    descanso.showModal()
+  }
+  $('#pausa').onclick=pausar
+  $('#seguir').onclick=()=>descanso.close()
+  $('#reiniciar').onclick=()=>{descanso.close();empezar(salida(1))}
+  $('#cambiar').onclick=()=>{descanso.close();menu();$('#elegir').click()}
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) pausar()})
+  addEventListener('keydown',e=>{if(e.code==='KeyP' && !e.repeat) pausar()})
+  descanso.onclose=()=>{limpiar();ultimoFrame=performance.now()}
+
   function frame(ahora) {
     requestAnimationFrame(frame)
     const dt = Math.max(0, Math.min(.25, (ahora - ultimoFrame) / 1000))
     ultimoFrame = ahora
-    const jugando = estado && estado.ganador < 0
+    const jugando = estado && estado.ganador < 0 && !descanso.open
     if (audio) {
       volumen.gain.value = jugando ? .065 : 0
       if (jugando) motor.frequency.value = 45 + estado.motos[yo].v * 2.5
     }
-    if (!estado) return
+    if (!estado || descanso.open) return
     if (!yo) {
       if (listo && (remoto & REVANCHA)) empezar(salida(2, estado.ronda + 1))
       acumulado += dt
@@ -321,6 +378,11 @@ export function iniciar(app) {
     const m = vista.motos[yo]
     dibujar(vista, yo)
     if (estado.ganador >= 0) return resultado()
+    if(!$('#pausa').hidden) $('#pausa span').textContent=reloj.parcial(m,estado.tiempo)
+    const viraje=pista.virajes.find(v=>v.s>m.s)
+    const metros=viraje ? Math.ceil(viraje.s-m.s) : Infinity
+    const flecha=viraje?.giro>0?'→ Derecha':'← Izquierda'
+    $('#curva').textContent=metros<Math.max(80,m.v*2.35) ? flecha+' · '+metros+' m' : ''
     const proxima=pista.rampas.find(r=>r.inicio>=m.s)
     const desvio=pista.atajos.find(a=>a.inicio>=m.s)
     const evento=!proxima || desvio?.inicio<proxima.inicio ? desvio : proxima
@@ -328,7 +390,7 @@ export function iniciar(app) {
     const cerca=evento && evento.inicio-m.s<155
     const guia=cerca ? (evento===desvio?'Atajo ':'Rampa ')+lado+' · '+Math.ceil(evento.inicio-m.s)+' m' : ambiente(m.s)
     $('#tramo span').textContent=m.vuelo?'En vuelo · alinea la moto':m.duracion?m.aviso:
-      m.limpio?'Vía rápida · esquiva el rojo':guia
+      m.limpio?'Vía rápida · esquiva el rojo':Math.abs(m.x)>pista.ancho-.88?'Arcén · vuelve al centro':guia
     $('#tramo').classList.toggle('riesgo',!!cerca || m.vuelo || m.limpio)
     $('#turbo').textContent=m.turbo?'¡Turbo!':(m.pulso>=30?'Turbo ':'Pulso ')+m.pulso
     $('#turbo').classList.toggle('listo',m.pulso>=30)
@@ -337,7 +399,7 @@ export function iniciar(app) {
     $('meter').value = m.estabilidad
     $('#hud span').textContent = Math.ceil(META - m.s) + ' m'
     $('#cuenta').textContent = estado.tiempo < 0 ? Math.ceil(-estado.tiempo)
-      : m.caida ? 'Caída · ' + Math.ceil(m.caida) : m.impacto ? "−" + m.dano : estado.tiempo < .65 ? '¡YA!' : ''
+      : m.caida ? 'Caída · ' + Math.ceil(m.caida) : m.impacto ? "−" + m.dano : estado.tiempo < .65 ? '¡YA!' : !automatico && m.v===0 ? 'Gas ↑' : ''
     raiz.classList.toggle('tocado', m.impacto > 0)
   }
   menu()

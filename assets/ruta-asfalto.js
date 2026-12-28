@@ -1,6 +1,6 @@
 import * as T from './three-asfalto.js'
 import { Lote } from './modelo-asfalto.js'
-import { centro, META, pista, altura, ambiente } from './circuitos-asfalto.js'
+import { punto, pendiente, META, pista, ambiente } from './circuitos-asfalto.js'
 import { variantes, horizonte, orillas } from './tramos-asfalto.js'
 export { altura, cuesta, ambiente } from './circuitos-asfalto.js'
 
@@ -103,26 +103,51 @@ function firmamento(escena) {
 
 // Textura analítica en coordenadas de la pista. Los reflejos largos se rompen
 // con ruido anisótropo. No se renderiza una segunda escena para obtenerlos.
+// Cada material define sus carriles sobre el ancho útil de la ruta.
+const pintura={
+  alpino:`base+=vec3(.98,.59,.12)*linea(x-.13,.054);
+    base+=vec3(.84)*linea(x-w-.42,.23)*step(1.2,mod(s,2.4));`,
+  parrilla:`base*=.74+.26*step(.19,mod(s,.65));
+    base+=neon*linea(x-w*.53,.073)*step(4.,mod(s,6.));
+    base+=vec3(1.,.51,.02)*linea(x-w-.34,.31)*step(.8,mod(s+x,1.6));`,
+  hielo:`base=mix(base,vec3(.31,.53,.74)*veta,.86);
+    base+=vec3(.9)*linea(x-w-.39,.36);
+    base+=vec3(.85,.47,.04)*linea(x,.078)*step(3.,mod(s,7.));`,
+  piano:`base+=mix(vec3(.82,.027,.014),vec3(.9),step(2.,mod(s,4.)))*linea(x-w-.4,.31);
+    base+=neon*.42*linea(x-w-.78,.043);`,
+  tierra:`base=vec3(.42,.159,.048)*(.38+veta+grano*.4);
+    base*=1.-.33*linea(x-w*.53,.29);
+    base+=vec3(.58,.42,.18)*linea(x-w-.42,.19);`,
+  rally:`base+=vec3(.85)*linea(x,.064)*step(6.,mod(s,10.));
+    base+=vec3(.25,.42,.19)*linea(x-w-.43,.35)*veta;`,
+  doble:`base+=vec3(1.,.73,.18)*linea(x-.15,.065);
+    base+=neon*linea(x-w-.34,.12);`,
+  mármol:`base=mix(base,vec3(.51,.42,.32)*veta,.7);
+    base+=neon*linea(x-w-.37,.28)*step(.9,mod(x+s,1.8));`,
+  autovía:`base+=vec3(.8)*linea(x-w*.5,.076)*step(5.,mod(s,9.));
+    base+=vec3(.82)*linea(x,.073)*step(5.,mod(s,9.));
+    base+=neon*linea(x-w-.31,.05);`
+}
 function calzada(escena) {
   const cinta = new Lote()
   const filas = []
   for (let s=-60;s<=META+260;s+=2) {
-    filas.push([-6.72,6.72].map(x=>[centro(s)+x,altura(s),-s,{r:x,g:s,b:0}]))
+    filas.push([-pista.ancho,pista.ancho].map(x=>[...punto(x,0,s),{r:x,g:s,b:ambiente(s)==='Galería'?1:0}]))
   }
   cinta.anillos(filas,false)
   const material = new T.ShaderMaterial({
     side:T.DoubleSide, vertexColors:true,
     uniforms:{neon:{value:new T.Color(pista.neon)},meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
     vertexShader:`
-      varying vec2 uvPista;
+      varying vec2 uvPista; varying float interior;
       varying float dist;
       void main(){
-        uvPista=color.xy;
+        uvPista=color.xy; interior=color.z;
         dist=distance(cameraPosition,position);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      varying vec2 uvPista;
+      varying vec2 uvPista; varying float interior;
       varying float dist;
       uniform vec3 a,b,neon;
       uniform float meta,agua;
@@ -143,21 +168,17 @@ function calzada(escena) {
       }
       void main(){
         float x=abs(uvPista.x),s=uvPista.y;
-        float tramo=mod(s,${pista.ciclo}.0);
-        float interior=smoothstep(${pista.tunel-8}.0,${pista.tunel+10}.0,tramo)*
-          (1.-smoothstep(${pista.fin-15}.0,${pista.fin+8}.0,tramo));
+        float w=${(pista.ancho-.88).toFixed(3)};
         float veta=noise2(uvPista*vec2(3.,16.))*.45+noise2(uvPista*vec2(1.,2.))*.55;
         float grano=(hash(floor(uvPista*145.))-.5)*(1.-smoothstep(3.,24.,dist));
         vec3 base=vec3(.028,.048,.083)*(.53+veta+grano*.53);
         float destello=pow(max(0.,1.-abs(uvPista.x-1.6)/4.3),3.);
         base+=mix(vec3(.31,.095,.044),vec3(.015,.149,.246),interior)*destello*(.6+agua)*veta*smoothstep(3.,38.,dist);
-        base+=neon*.29*veta*exp(-abs(x-5.64)*1.6);
+        base+=neon*.29*veta*exp(-abs(x-w-.5)*1.6);
         base+=vec3(.013,.083,.15)*interior*pow(.5+.5*cos(s*.7854),4.)*veta;
         base*=1.-.5*linea(mod(s,12.)-6.,.019)-.46*linea(x-3.52,.012);
-        base+=vec3(.43,.57,.67)*linea(x-1.76,.054)*step(5.,mod(s,8.));
-        base+=vec3(.66,.79,.87)*linea(x-5.16,.061);
-        base+=neon*1.35*linea(x-5.43,.026);
-        base+=neon*1.2*linea(x-5.94,.27)*step(.89,mod(s+x,2.6));
+        ${pintura[pista.acabado]}
+        base+=vec3(.66,.79,.87)*linea(x-w,.061);
         // Caucho en la trazada y marcas transversales en la parrilla.
         base*=1.-.24*exp(-pow(abs(x-.87)*2.8,2.))*veta;
         if(abs(s-4.)<.22) base=mix(base,vec3(.86),step(x,5.));
@@ -175,7 +196,8 @@ function calzada(escena) {
 const guia = new T.Vector3(0,0,1)
 const azul = 0x263e60, claro = 0x7394af, negro = 0x10213c, naranja = 0xff752e
 const cian = 0x35e6f2, hielo = 0xeaf6ff
-const corte = (x,h,s) => [centro(s)+x,altura(s)+h,-s]
+// Los perfiles de valla y arcos están dibujados en una sección patrón.
+const corte = (x,h,s) => punto(x*pista.ancho/6.72,h,s)
 
 function arco(metal,luz,s,tunel,ligero) {
   const pasos=ligero ? 12 : 20
@@ -212,18 +234,26 @@ function arco(metal,luz,s,tunel,ligero) {
 }
 
 function sector(inicio,estructura,led,ligero,roca) {
+  const rural=['alpino','tierra','rally','hielo'].includes(pista.acabado)
   const grupo = new T.Group(), metal = new Lote(), luz = new Lote()
   for (const l of [-1,1]) {
     const borde = [[6.66,-1.35],[6.66,.08],[6.89,.63],[7.25,.63],[7.54,-1.07],[7,-1.35]]
     const filas=[]
     for(let s=inicio;s<=inicio+120;s+=2)
       filas.push(borde.map(([x,h],i)=>[...corte(l*x,h,s),new T.Color([negro,azul,claro,azul,negro,azul][i])]))
-    metal.anillos(filas)
-    luz.tubo(filas.map(f=>[f[2][0]-l*.06,f[2][1]-.036,f[2][2]]),.049,pista.neon,5)
+    if(rural) {
+      // Guardarraíl y postes de nieve en las carreteras secundarias.
+      metal.tubo(filas.map(f=>f[2].slice(0,3)),.135,claro,5)
+      for(let s=inicio;s<inicio+120;s+=6) {
+        metal.tubo([corte(l*6.92,-.65,s),corte(l*6.92,1.16,s)],.085,claro,5)
+        luz.tubo([corte(l*6.92,.98,s),corte(l*6.92,1.37,s)],.105,naranja,5)
+      }
+    } else metal.anillos(filas)
+    if(!rural) luz.tubo(filas.map(f=>[f[2][0]-l*.06,f[2][1]-.036,f[2][2]]),.049,pista.neon,5)
     for(let s=inicio;s<inicio+120;s+=12) {
       // Flechas en el exterior de los virajes cerrados.
-      const curva=centro(s+14)+centro(s-14)-2*centro(s)
-      if(curva*l < -2.6 && ambiente(s)!=='Galería') {
+      const curva=pendiente(s+14)-pendiente(s-14)
+      if(curva*l < -.26 && ambiente(s)!=='Galería') {
         const d=7.68*l
         metal.tubo([corte(d,0,s),corte(d,2.4,s)],.085,azul,5)
         for(const delta of [0,.62]) {
@@ -231,11 +261,12 @@ function sector(inicio,estructura,led,ligero,roca) {
           luz.tubo(flecha.map(([x,y])=>corte(d+l*(x+delta),y,s-.14)),.117,pista.neon,5,guia)
         }
       }
+      if(rural) continue
       // Aletas de balizamiento inclinadas, situadas fuera del límite de giro.
       const puntos = [[7.31,.1,0],[7.45,.95,.27],[7.46,1.21,.45]]
       metal.perfil(puntos.map(([x,y,d])=>[...corte(x*l,y,s+d),.105,.18]),azul,6)
       luz.tubo([corte(7.31*l,.79,s+.15),corte(7.34*l,1.21,s+.42)],.069,naranja,5)
-      if(s%24===0 && ambiente(s)===pista.terreno) {
+      if(s%24===0 && ['Puerto','Metrópolis'].includes(pista.paisaje) && ambiente(s)===pista.terreno) {
         const ala = [[7.3,0,0],[8.65,3,1],[8.7,4.55,2],[8,5.25,2.5],[6.62,5.44,2.8]]
           .map(([x,h,d])=>corte(l*x,h,s+d))
         metal.tubo(ala,.124,azul,7,guia)
@@ -356,9 +387,10 @@ export function ruta(escena,ligero) {
   }
   const tramos=new Map()
   return (s,motos,orbita)=>{
-    mar.position.set(0,-14,-s)
+    const [x,,z]=punto(0,0,s)
+    mar.position.set(x,-14,z)
     fondo.visible=mar.visible=orbita || ambiente(s-24)!=='Galería' || ambiente(s+75)!=='Galería'
-    fondo.position.set(centro(s),0,-s)
+    fondo.position.set(x,0,z)
     const inicioMin=Math.max(-120,Math.floor((s-(orbita?190:26))/120)*120)
     const inicioMax=Math.floor((s+(ligero?170:220))/120)*120
     for(const [inicio,grupo] of tramos) {

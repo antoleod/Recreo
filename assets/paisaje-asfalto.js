@@ -1,5 +1,5 @@
 import * as T from './three-asfalto.js'
-import { centro, pendiente, pista as circuito } from './circuitos-asfalto.js'
+import { punto, pendiente, pista as circuito } from './circuitos-asfalto.js'
 import { prototipo } from './modelo-asfalto.js'
 import { altura, cuesta, ruta, ambiente } from './ruta-asfalto.js'
 
@@ -132,7 +132,7 @@ export function paisaje(canvas) {
     const retrato=camara.aspect<1
     const s=estado?.motos[yo].s ?? orbita?.s ?? 32
     const motos=estado?.motos ?? [{s,x:0,portada:!orbita}]
-    const x=centro(s)+motos[yo].x, y=altura(s)
+    const [x,y,z]=punto(motos[yo].x,0,s)
     const tunel=ambiente(s)==='Galería'
     sol.intensity=tunel ? .36 : circuito.hora==='Noche'?.65:2.4
     escena.fog.color.set(tunel ? 0x254872 : 0x986c86)
@@ -145,30 +145,30 @@ export function paisaje(canvas) {
       const curva=pendiente(m.s+14)-pendiente(m.s-8)
       const apoyo=m.vuelo ? 0 : curva*Math.min(1,(m.v||0)/52)
       p.pose(estado ? {...m,giro:Math.max(-1,Math.min(1,m.giro+apoyo))} : null)
-      p.raiz.position.set(centro(m.s)+m.x,altura(m.s)+.013+(m.z||0),-m.s)
+      p.raiz.position.set(...punto(m.x,.013+(m.z||0),m.s))
       p.raiz.rotation.order='YXZ'
-      p.raiz.rotation.y=-Math.atan(pendiente(m.s))-(m.giro||0)*.20
+      p.raiz.rotation.y=-pendiente(m.s)-(m.giro||0)*.20
       p.raiz.rotation.x=Math.atan(cuesta(m.s))+(m.vuelo ? m.vz*.02 : m.rampa>=0 ? .119 : 0)
-      if (!estado && !orbita) p.raiz.rotation.y=-.91
+      if (!estado && !orbita) p.raiz.rotation.y=-.91-pendiente(s)
     })
     let dx=0,dy=0
     if(estado) {
       const salto=motos[yo].z || 0
       const d=(retrato?7.55:4.60)+motos[yo].v*.008
       camara.fov=(retrato?55:60)+motos[yo].v*.074+(motos[yo].turbo>0?4:0)
-      camara.position.set(x-pendiente(s)*d,altura(s-d)+2.22+salto*.86,-s+d)
-      camara.lookAt(centro(s+15)+motos[yo].x*.83,altura(s+15)-.61+salto*.49,-s-15)
+      camara.position.set(...punto(motos[yo].x,2.22+salto*.86,s-d))
+      camara.lookAt(...punto(motos[yo].x*.83,-.61+salto*.49,s+15))
       // Balanceo suave al entrar en curva, sin alterar la trayectoria.
       const inclinacion=(pendiente(s+12)-pendiente(s-5))*.125+(motos[yo].giro||0)*.033
       camara.rotateZ(inclinacion*Math.min(1,motos[yo].v/52))
     } else {
-      const a=orbita?.angulo ?? .12
+      const a=(orbita?.angulo ?? .12)-pendiente(s)
       const elev=orbita?.elevacion ?? .156
       const radio=orbita?.radio ?? (retrato?9.14:4.34)
       const d=radio*Math.cos(elev)
       camara.fov=orbita ? 39 : 36
-      camara.position.set(x+d*Math.sin(a),y+.63+radio*Math.sin(elev),-s+d*Math.cos(a))
-      camara.lookAt(x,y+.623,-s)
+      camara.position.set(x+d*Math.sin(a),y+.63+radio*Math.sin(elev),z+d*Math.cos(a))
+      camara.lookAt(x,y+.623,z)
       if(!orbita) {
         dx=retrato ? 0 : -.373
         dy=retrato ? -.417 : .117

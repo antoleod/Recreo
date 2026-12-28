@@ -38,10 +38,6 @@ export function destino(f,base) {
   const zona={Costero:'Velas',Industrial:'Puerto',Urbano:'Metrópolis','Montañoso':'Alpes'}[base.terreno]
   const [nombre,paisaje,hora,clima,paso,radio,curvas,relieve,neon]=europeo ||
     [f.nombre,zona,base.hora,base.clima,base.paso,base.paso*.29,null,null,0x53e6ff]
-  const ciclo=8*(105+estilo%79)
-  const puente=8*(9+(estilo>>>9)%36)
-  const tunel=puente+8*(28+(estilo>>>16)%21)
-  const fin=tunel+8*(12+(estilo>>>23)%19)
   return {...base,nombre,paisaje,hora,clima,paso,radio,curvas,relieve,neon,
-    terreno:terrenos[paisaje],ciclo,puente,tunel,fin}
+    terreno:terrenos[paisaje]}
 }

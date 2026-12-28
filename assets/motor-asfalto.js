@@ -1,7 +1,7 @@
 // Coordenadas de pista en metros. Sólo el anfitrión avanza el reloj.
 import { elevacionVia, pista, META, centro, pendiente } from './circuitos-asfalto.js'
 export { META, centro, pendiente }
-export const TURBO = 128
+export const TURBO = 128, FONDO = 1 << 16
 export const PASO = 1 / 60
 export const GAS = 1, FRENO = 2, IZQ = 4, DER = 8, GOLPE_I = 16, GOLPE_D = 32
 const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
@@ -9,7 +9,7 @@ const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
 export function salida(numero, ronda = 1) {
   const motos = Array.from({ length: numero }, (_, i) => ({
     x: numero === 1 ? 0 : i ? 1 : -1, s: 0, v: 0, giro: 0,
-    pulso: 0, turbo: 0, z: 0, vz: 0, vuelo: false, salto: false, rampa: -1,
+    pasos: [], pulso: 0, turbo: 0, z: 0, vz: 0, vuelo: false, salto: false, rampa: -1,
     aviso: '', duracion: 0, desvio: -1, limpio: false, estabilidad: 100, caida: 0, golpe: 0, lado: 0, impacto: 0
   }))
   return { circuito: pista.f, motos, ronda, tiempo: -3, ganador: -1 }
@@ -52,9 +52,9 @@ function acrobacias(m,antes) {
     if (m.z<=0) {
       m.vuelo = false
       m.vz = m.z = 0
-      if (m.salto && Math.abs(m.giro)<.22 && Math.abs(m.x)<4.8)
+      if (m.salto && Math.abs(m.giro)<.22 && Math.abs(m.x)<pista.ancho-1.25)
         premio(m,25,'Aterrizaje perfecto +25')
-      else if (Math.abs(m.giro)>.63 || Math.abs(m.x)>5.2) {
+      else if (Math.abs(m.giro)>.63 || Math.abs(m.x)>pista.ancho-.88) {
         premio(m,0,'Mal aterrizaje −20')
         perder(m,20)
       }
@@ -126,17 +126,24 @@ function mover(m, teclas) {
     m.turbo=1.55
   }
   const rapido = m.desvio>=0 && m.limpio
-  const tope = Math.abs(m.x)>5.2 ? 31 : m.turbo ? 92 : rapido ? 84 : 69
-  const aceleracion = teclas & FRENO ? -27 : m.turbo ? 34 : teclas & GAS ? (rapido?24:12) : -5
-  m.v = limitar(m.v + aceleracion * PASO, 0, tope)
+  const arcen=Math.abs(m.x)>pista.ancho-.88
+  const aFondo=(teclas & FONDO) && (teclas & GAS)
+  const tope=arcen ? 33 : m.turbo ? 92 : rapido ? 84 : aFondo ? 75 : 69
+  const aceleracion = teclas & FRENO ? -27 : m.turbo ? 34 : teclas & GAS ? (rapido?24:aFondo?19:14) : -6
+  // Salir de la calzada o terminar el turbo desacelera de forma progresiva.
+  const limite=Math.max(tope,m.v-(arcen?29:19)*PASO)
+  m.v = limitar(m.v + aceleracion * PASO, 0, limite)
   const avance = m.v * PASO
   // La inercia empuja al exterior según cambia el rumbo. La asistencia
   // inicial permite aprender el primer salto sin corregir la dirección.
   const delta=pendiente(m.s+avance)-pendiente(m.s)
-  const inercia=delta*5.2*(m.v/69)**2*limitar((m.s-pista.rampas[0].fin-85)/65,0,1)
+  const inercia=delta*3.25*(m.v/69)**2*limitar((m.s-pista.rampas[0].fin-85)/65,0,1)
   m.x = limitar(m.x + m.giro * (m.vuelo ? .48 : 1) * Math.min(11 * PASO, avance * .65)
-    - inercia, -6, 6)
+    - inercia, .6-pista.ancho, pista.ancho-.6)
   m.s += avance
+  // El arcén no debe bloquear el acelerador al soltar la dirección.
+  if(!m.vuelo && Math.abs(m.giro)<.04 && Math.abs(m.x)>pista.ancho-1.1)
+    m.x-=Math.sign(m.x)*Math.min(3.2*PASO,avance*.4)
   acrobacias(m,m.s-avance)
 }
 
@@ -147,9 +154,15 @@ export function avanzar(estado, mandos) {
   const motos = estado.motos
   const antes = motos.map(m => m.s)
   motos.forEach((m, i) => mover(m, mandos[i]))
+  // Interpolar el instante de paso en el tick del anfitrión.
+  for(const [i,m] of motos.entries()) {
+    const puerta=META*(m.pasos.length+1)/3
+    if(antes[i]<puerta && m.s>=puerta)
+      m.pasos.push(estado.tiempo-PASO*(m.s-puerta)/(m.s-antes[i]))
+  }
   const [a, b] = motos
   if (b && !a.caida && !b.caida && Math.abs(a.z-b.z)<1 && Math.abs(a.s - b.s) < 1.8 && Math.abs(a.x - b.x) < .95) {
-    const medio = limitar((a.x + b.x) / 2, -5.5, 5.5)
+    const medio = limitar((a.x + b.x) / 2, 1.1-pista.ancho, pista.ancho-1.1)
     const mitad = a.x <= b.x ? -.48 : .48
     a.x = medio + mitad
     b.x = medio - mitad

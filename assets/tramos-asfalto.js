@@ -1,8 +1,8 @@
 import * as T from './three-asfalto.js'
 import { Lote } from './modelo-asfalto.js'
-import { elevacionVia, pista, centro, altura } from './circuitos-asfalto.js'
+import { elevacionVia, pista, punto } from './circuitos-asfalto.js'
 
-const punto = (x,h,s) => [centro(s)+x,altura(s)+h,-s]
+
 const lima = 0x8cffe1, oro = 0xffb028, tinta = 0x112536
 const guia = new T.Vector3(0,0,1)
 
@@ -140,8 +140,8 @@ export function orillas(inicio,metal,luz,ligero,relieve) {
         const valle=.5+.5*Math.sin(s*.023+semilla+l*2)
         const fondo=azar(s+l)
         const alto=bosque ? 3+valle*6 : (alpes?38:17)*(.32+.68*valle)+fondo*6
-        const base=9+fondo*2+valle*3
-        const perfil=[[8,-24],[base,-2],[base+1,alto*.23],[base+4,alto*.43],
+        const base=pista.ancho+2.5+fondo*2+valle*3
+        const perfil=[[pista.ancho+1.4,-24],[base,-2],[base+1,alto*.23],[base+4,alto*.43],
           [base+5+azar(s)*6,alto*.47],[base+10,alto*.84],[base+15,alto],[base+32,alto*.22]]
         filas.push(perfil.map(([x,y],j)=>{
           const tono=paleta[[0,0,1,2,1,3,4,0][j]]

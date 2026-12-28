@@ -1,6 +1,6 @@
 # Asfalto Salvaje
 
-Prototipo estático para Recreo. Circuitos de 2 a 6 km con saltos, atajos y turbo (Mayús), [guía de Atlas](README-atlas.md), una moto en solitario o dos por WebRTC. No hay cuentas, guardado ni servidor de juego. El sonido es opcional.
+Prototipo estático para Recreo. Circuitos de 2 a 6 km con saltos, atajos y turbo (Mayús), [guía de Atlas](README-atlas.md), una moto en solitario o dos por WebRTC. El navegador recuerda el destino, el modo de gas y los récords locales. No hay cuentas ni servidor de juego. El sonido es opcional.
 
 ## Probar en local
 
@@ -12,7 +12,7 @@ python3 -m http.server 8080 --bind 0.0.0.0
 
 Abre http://localhost:8080/#asfalto o entra en Recreo y elige **Carreras y acción → Asfalto Salvaje**. Usa un navegador con WebGL 2 y aceleración gráfica. El protocolo file:// no sirve para los módulos ES.
 
-Pulsa **Jugar solo**. El gas es automático. Frena con S o ↓ y gira con A/D o ←/→. Q golpea a la izquierda y E a la derecha. En el móvil puedes girar con las flechas o pulsar **Inclinar** antes o durante la carrera. Sujeta el móvil recto, permite el acceso al sensor y gira como un volante. Pulsa **Giro activo** para apagarlo. Para recalibrar, apágalo y actívalo de nuevo. El sensor requiere HTTPS y nunca se envían lecturas del teléfono al otro jugador. Si sales al arcén pierdes velocidad. Gana quien cruza primero la meta. **Revancha** repite la carrera.
+Pulsa **Jugar solo**. El gas es automático de inicio. Mantén **A fondo**, W o ↑ para acelerar más. En el menú, pulsa **Gas automático** para pasar a **Gas manual**. En ese modo debes mantener Gas, W o ↑ para acelerar. Usa P o el reloj para pausar y reiniciar en solitario. Frena con S o ↓ y gira con A/D o ←/→. Q golpea a la izquierda y E a la derecha. En el móvil puedes girar con las flechas o pulsar **Inclinar** antes o durante la carrera. Sujeta el móvil recto, permite el acceso al sensor y gira como un volante. Pulsa **Giro activo** para apagarlo. Para recalibrar, apágalo y actívalo de nuevo. El sensor requiere HTTPS y nunca se envían lecturas del teléfono al otro jugador. Si sales al arcén pierdes velocidad. Gana quien cruza primero la meta. **Revancha** repite la carrera.
 
 ## Dos dispositivos en la misma WiFi
 

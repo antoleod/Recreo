@@ -2,11 +2,34 @@
 
 [Jugar en Recreo](https://antoleod.github.io/Recreo/#asfalto) · [Controles, red y solución de problemas](README-asfalto.md) · [Arte de Marea 09](README-rediseno.md)
 
-## Atlas v3 · conducción y paisajes
+## Atlas 04 · lo que cambia al conducir
+
+El juego recuerda el último destino elegido, la modalidad de gas y la mejor vuelta de cada recorrido en el almacenamiento local del navegador. Se puede correr sin conceder permisos ni guardar datos. En sala, manda el circuito del anfitrión. Las referencias son testimonios cualitativos de jugadores, sin una clasificación estadística por popularidad.
+
+|Problema señalado por jugadores|Decisión para Asfalto Salvaje|
+|---|---|
+|[Las curvas se sienten intercambiables en Forza Horizon](https://forums.forza.net/t/algorithm-generated/538892)|La carretera se construye integrando el rumbo metro a metro. Los 27 países tienen un ancho, una secuencia de virajes y una combinación de firme y marcas. Hay nueve acabados. Los arcenes varían con la calzada y las curvas tienen señales de distancia.|
+|[Con gas automático cuesta dejar rodar el coche en Real Racing 3](https://www.reddit.com/r/RealRacing3/comments/c12v2m/)|Conservar gas automático al arrancar. Pulsar **Gas automático** en el menú cambia a **Gas manual**. En manual se puede soltar el acelerador sin frenar.|
+|[Los controles de pantalla de Asphalt no se adaptan a todos](https://www.reddit.com/r/Asphalt9/comments/jf3uo9/)|El acelerador táctil funciona junto a las flechas y la inclinación opcional. El freno tiene prioridad.|
+|[La cifra del velocímetro no se corresponde con la sensación de velocidad](https://forums.forza.net/t/sense-of-speed-in-first-person-feels-unusual/86615)|A fondo aumenta la aceleración de 14 a 19 m/s² y la punta de 248 a 270 km/h. Señales, postes y pianos próximos ayudan a percibir el avance. Se limita progresivamente la velocidad al rozar el arcén.|
+|[Puntos de paso difíciles de anticipar en Need for Speed](https://www.reddit.com/r/needforspeed/comments/zvdke1/)|El HUD indica la dirección y la distancia del próximo viraje marcado. Se mantiene una línea aparte para rampas y atajos.|
+|[Repetir una carrera sin volver a la salida en Burnout](https://steamcommunity.com/app/24740/discussions/0/591769703346662341/)|En solitario, tocar el reloj o pulsar P para pausar, continuar, reiniciar o cambiar de pista. También se pausa al ocultar la pestaña.|
+|[Parciales comparados con tiempos inconsistentes en Forza](https://forums.forza.net/t/rivals-tweak-ghosts-transparency-show-best-clean-lap-time/666507)|Dos pasos intermedios por carrera. El reloj compara con el mismo intento que logró el récord del circuito. No mezcla parciales de vueltas distintas.|
+|[Rivales con ventajas artificiales en Road Redemption](https://steamcommunity.com/app/300380/discussions/0/3031473435687503727/)|Se conserva la física común para ambos pilotos, sin aceleración por ir perdiendo. Los tiempos se calculan en el anfitrión.|
+|[Bloqueos de progreso en Asphalt](https://www.reddit.com/r/Asphalt9/comments/1hmngcg/)|Todos los destinos continúan abiertos desde el primer intento. Las marcas son voluntarias.|
+
+### Cómo comprobarlo
+
+1. Elegir España. Costa del Sol tiene pianos rojos y blancos, 13,10 m de ancho y la primera curva hacia la derecha. Austria tiene 10,10 m, guardarraíles y una curva a la izquierda. Alemania ofrece 16,20 m y cuatro carriles.
+2. En automático, dejar arrancar la moto. Mantener **A fondo**, W o ↑ para acelerar más. En manual, mantener **Gas**, W o ↑ para salir. El turbo sigue en Mayús y Pulso.
+3. En solitario, completar un recorrido, pedir revancha y comparar los parciales. Cambiar a otra ruta desde la pausa. El récord y los parciales se guardan por semilla.
+4. Si el navegador tenía una versión anterior instalada, al activarse la nueva caché se recarga el menú de Asfalto. Una partida en curso no se recarga automáticamente.
+
+## Conducción y paisajes
 
 Los 27 países tienen un itinerario propio en `assets/destinos-asfalto.js`. Cada fila define el nombre, entorno, hora, clima, separación entre vértices, amplitud, giros, rasantes y color de señalización. La miniatura muestra los primeros 800 metros. Las ubicaciones de EE. UU. conservan la generación por semilla. Los sectores de relieve, túneles, puentes y rampas usan las mismas coordenadas en el simulador y en el renderizador.
 
-El acelerador se mantiene activo al soltar el freno. En el móvil, **Inclinar** solicita permiso y calibra la posición neutra. El juego admite las dos orientaciones horizontales y vertical. La zona muerta de 3° filtra el temblor. El giro alcanza el máximo a 23° y las flechas prevalecen. Si faltan lecturas o se rechazan los permisos, siguen disponibles los botones. Para probarlo usa la URL HTTPS publicada. Ambos jugadores deben actualizar la página para usar las salas v3.
+En automático el acelerador se mantiene activo al soltar el freno. En el móvil, **Inclinar** solicita permiso y calibra la posición neutra. El juego admite las dos orientaciones horizontales y vertical. La zona muerta de 3° filtra el temblor. El giro alcanza el máximo a 23° y las flechas prevalecen. Si faltan lecturas o se rechazan los permisos, siguen disponibles los botones. Para probarlo usa la URL HTTPS publicada. Ambos jugadores deben actualizar la página para usar las salas v4.
 
 ## Investigación y decisión
 
@@ -47,15 +70,15 @@ https://github.com/dr5hn/countries-states-cities-database | [ODbL v1.0](https://
 
 ## Recorrido y mecánicas
 
-1. Elegir país o buscar la ciudad por el inicio del nombre. Cada carrera mide entre 2 y 6 km. El HUD anticipa el próximo desvío o rampa a 155 m. Las curvas y los cambios de rasante proceden de dos interpolaciones Catmull-Rom. El clima es visual y mantiene el agarre de Marea 09.
-2. Hay tres rampas ámbar de 16 m por 1,9 m de alto. Al salir, la velocidad vertical es el 14 % de la velocidad de avance y la gravedad arcade vale 19 m/s². Superar 3 m/s verticales da 20 de Pulso. Soltar el giro antes de tocar tierra y aterrizar dentro de los 4,8 m centrales a cada lado suma 25. Un giro fuerte o caer al borde resta 20 de estabilidad.
-3. Hay dos vías verdes elevadas de 144 m y 2,84 m de ancho, una por lado. Permiten 84 m/s frente a 69 en carretera. Mantener el centro entre las dos balizas alternas otorga 35 de Pulso. Rozar el pretil anula el premio y la velocidad extra. Chocar con una baliza resta 15 de estabilidad y reduce la velocidad al 61 %.
+1. Elegir país o buscar la ciudad por el inicio del nombre. Cada carrera mide entre 2 y 6 km. El HUD anticipa el próximo desvío o rampa a 155 m. Los cambios de rumbo se interpolan con una curva cúbica y la altura con Catmull-Rom. El clima es visual y mantiene el agarre de Marea 09.
+2. Hay tres rampas ámbar de 16 m por 1,9 m de alto. Al salir, la velocidad vertical es el 14 % de la velocidad de avance y la gravedad arcade vale 19 m/s². Superar 3 m/s verticales da 20 de Pulso. Soltar el giro antes de tocar tierra y aterrizar a más de 1,25 m del borde suma 25. Un giro fuerte o caer al borde resta 20 de estabilidad.
+3. Hay dos vías verdes elevadas de 144 m y 2,84 m de ancho, una por lado. Permiten 84 m/s frente a 69 en automático o 75 a fondo. Mantener el centro entre las dos balizas alternas otorga 35 de Pulso. Rozar el pretil anula el premio y la velocidad extra. Chocar con una baliza resta 15 de estabilidad y reduce la velocidad al 61 %.
 4. Q y E mantienen el ataque lateral de 2,85 m y 100°. La diferencia de altura debe ser inferior a 1,15 m. Cuatro golpes de 25 derriban, conceden 35 de Pulso al atacante y dejan al rival fuera 2 s. El Pulso tiene tope de 100. Mayús o el botón Turbo gastan 30 en tierra y permiten 92 m/s durante 1,55 s. Mantener pulsado puede consumir otra carga.
-5. El anfitrión elige antes de crear sala. El protocolo v3 incluye ficha y semilla en las instantáneas a unos 20 Hz. El invitado reconstruye al iniciar ronda, interpola posición y altura y responde con la ronda y una máscara de 16 bits, ocho para los botones y ocho para el giro analógico con signo. Las versiones de sala anteriores están aisladas.
+5. El anfitrión elige antes de crear sala. El protocolo v4 incluye ficha y semilla en las instantáneas a unos 20 Hz. El invitado reconstruye al iniciar ronda, interpola posición y altura y responde con la ronda y una máscara de 17 bits, ocho para los botones, ocho para el giro analógico con signo y uno para acelerar a fondo. Las versiones de sala anteriores están aisladas.
 
 ## Prueba y presupuesto
 
-Ejecutar `python3 -m http.server 8080 --bind 0.0.0.0` y abrir http://localhost:8080/#asfalto. En España dejar acelerar sin girar hasta obtener 45 de Pulso, activar Mayús y seguir el aviso del próximo arco verde. Cambiar a EE. UU., escribir Denver y elegir CO. El escaparate permite recorrer el trazado con la barra.
+Ejecutar `python3 -m http.server 8080 --bind 0.0.0.0` y abrir http://localhost:8080/#asfalto. En España con gas automático dejar acelerar sin girar hasta obtener 45 de Pulso, activar Mayús y seguir el aviso del próximo arco verde. Cambiar a EE. UU., escribir Denver y elegir CO. El escaparate permite recorrer el trazado con la barra.
 
 En otro equipo de la misma red abrir http://IP-DEL-ANFITRION:8080/#asfalto o usar ambos la página pública. Hace falta Internet para señalizar. Crear sala en Denver e introducir las cuatro cifras en el invitado con España preseleccionada. Verificar que ambos ven Denver y la misma distancia, que Q del invitado derriba al anfitrión si mantienen el mismo ritmo y que tras cruzar meta ambos pueden repetir la misma ruta. Ver [diagnóstico de NAT y firewall](README-asfalto.md).
 

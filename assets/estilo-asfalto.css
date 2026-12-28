@@ -189,3 +189,34 @@
 @media(max-height:560px) {
   #asfalto #croquis {top:2px;height:18px}
 }
+
+/* Controles de carrera y vuelta rápida. */
+#asfalto #ajustes {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+#asfalto #ajustes button {font-size:14px;padding:9px 3px}
+#asfalto #modo[aria-pressed=true] {border-color:#65f4ff;color:#91f5ff}
+#asfalto #marca {letter-spacing:.03em}
+#asfalto #curva {color:#ffd694}
+#asfalto #pausa {
+  position:absolute;right:4%;top:143px;font-variant-numeric:tabular-nums;
+  padding:10px;font-size:14px;color:#d4ffff;background:#081328da
+}
+#asfalto #descanso {margin:auto;padding:24px;border:1px solid #6e9dbd;border-radius:20px;color:white;background:#09172bf7}
+#asfalto #descanso[open] {display:grid;gap:12px}
+#asfalto #descanso::backdrop {background:#061326ab}
+#asfalto #descanso h2 {font-size:40px}
+@media(any-pointer:coarse),(max-width:760px) {
+  #asfalto #pausa {top:123px;right:3%;font-size:12px}
+  #asfalto #tramo {max-width:54%}
+}
+@media(max-height:560px) {
+  #asfalto #pausa {top:64px;right:calc(4% + 101px);font-size:12px}
+  #asfalto #tramo {top:64px;max-width:42%}
+  #asfalto #ajustes button {font-size:12px;padding:6px 2px}
+  #asfalto #ajustes {margin-top:5px}
+  #asfalto.corriendo #inclinar {position:absolute;left:0;top:44px}
+  #asfalto.corriendo #tramo {top:104px}
+}
+@media(max-height:560px) and (max-width:620px) {
+  #asfalto #pausa {top:96px;right:calc(4% + 101px)}
+  #asfalto #turbo {top:96px}
+}
