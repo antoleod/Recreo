@@ -150,9 +150,20 @@ export function orillas(inicio,metal,luz,ligero,relieve) {
         if(bosque && s<inicio+120) {
           const h=5+azar(s+3*l)*12, x=l*(base+1.6)
           // Copa irregular escalonada y contraluz en los extremos de las ramas.
-          const capas=[[-.4,.28],[.24,.23],[.21,2.4],[.53,1.1],[.49,2],[.74,.65],[.69,1.3],[1,.04]]
-          metal.perfil(capas.map(([t,r],i)=>[...punto(x,h*t,s),r,r,
-            i<2 ? 0x332332 : i%2 ? (nieve?0xd9fbff:0x5ca079) : 0x0b3439]),0,ligero?5:8)
+          metal.tubo([punto(x,-3,s),punto(x,h*.84,s)],.19,0x382632,5)
+          const niveles=ligero?5:8
+          for(let j=0;j<niveles;j++) {
+            const t=j/niveles
+            const r=(2.65-t*2)*(.89+.22*azar(j+s))
+            const filas=[0,.16,1].map((u,k)=>Array.from({length:ligero?10:16},(_,i)=>{
+              const a=i*Math.PI/(ligero?5:8)+j*1.63
+              const d=r*(i%2?.62:1)*(1-.96*u)
+              const alto=h*(.18+t*.66+u*.16)+(i%2?.38:0)+azar(i+s)*.39
+              const tono=nieve?[0x132d43,0x72a1b9,0xedfcff]:[0x061e26,0x164537,0x77ae77]
+              return [...punto(x+d*Math.cos(a),alto,s+d*Math.sin(a)),new T.Color(tono[k])]
+            }))
+            metal.anillos(filas)
+          }
         }
       }
       relieve.anillos(filas,false)
@@ -160,6 +171,26 @@ export function orillas(inicio,metal,luz,ligero,relieve) {
     for(let s=inicio+12;s<inicio+120;s+=40) {
       const h=12+azar(s+l)*18
       if(paisaje==='Velas' || (roca && l===ladoMar && s%120===52)) {
+        // Palmeras inclinadas en terrazas al borde del viaducto.
+        const pie=l*(pista.ancho+3.1)
+        const copa=5+azar(s+l)*5.5
+        const eje=pie+l*1.6
+        metal.perfil([[...punto(pie,-18,s),.55],[...punto(pie,0,s),.29],
+          [...punto(eje,copa,s+1),.16]],0x68423a,7)
+        for(let j=0;j<(ligero?10:16);j++) {
+          const a=j*2.4, r=2.7+azar(j+s)*2
+          const hojas=[]
+          for(let i=0;i<=7;i++) {
+            const t=i/7, d=t*r
+            hojas.push([-1,0,1].map(k=>{
+              const w=Math.sin(t*Math.PI)*.52*k*(i%2?1:.66)
+              const x=eje+Math.cos(a)*d-Math.sin(a)*w
+              const y=copa+(j%3)*t+Math.sin(t*3)*1.58-t*t*1.94-Math.abs(w)*.65
+              return [...punto(x,y,s+1+Math.sin(a)*d+Math.cos(a)*w),new T.Color(k?0x123a37:0x79a35e)]
+            }))
+          }
+          metal.anillos(hojas,false)
+        }
         // Velas tensadas entre mástiles curvos, con costura luminosa.
         const filas=[]
         for(let i=0;i<=10;i++) {

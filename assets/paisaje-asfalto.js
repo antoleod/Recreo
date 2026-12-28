@@ -1,3 +1,6 @@
+import { precipitacion } from './tiempo-asfalto.js'
+import { convoy } from './convoy-asfalto.js'
+import { colores } from './liga-asfalto.js'
 import * as T from './three-asfalto.js'
 import { punto, pendiente, pista as circuito } from './circuitos-asfalto.js'
 import { prototipo } from './modelo-asfalto.js'
@@ -43,7 +46,9 @@ function acabado(renderer,ligero) {
         vec3 muestra=texture2D(imagen,punto).rgb;
         halo+=min(max(muestra-.83,0.),vec3(1.4));
       }
-      gl_FragColor=vec4(color+halo*.033,1.);
+      vec2 offset=v-.5;
+      float vineta=1.-.39*dot(offset,offset);
+      gl_FragColor=vec4((color+halo*.038)*vineta,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`
@@ -95,12 +100,16 @@ export function paisaje(canvas) {
     canvas.dataset.clima=circuito.clima
   }
   // Sólo se construyen las combinaciones de piloto/modelo que se usan.
-  const garajes=[[],[]]
+  const trafico=convoy(escena,ligero)
+  const clima=precipitacion(escena,ligero)
+  const garajes=Array.from({length:4},()=>[])
+  let acabadoLocal,kit={}
   function elegir(i,id) {
     const garaje=garajes[i]
     if(!garaje[id]) {
-      const colores=i ? [0x14e3ef,0x389eff,0x4affc5] : [0xff5216,0xffcb24,0xda36ff]
-      garaje[id]=prototipo(colores[id],ligero,id)
+      const base=colores[id]
+      const tono=i ? new T.Color(base).offsetHSL(.19*i,0,0).getHex() : kit.pintura||base
+      garaje[id]=prototipo(tono,ligero,id,i?{}:kit)
       escena.add(garaje[id].raiz)
     }
     return garaje[id]
@@ -136,28 +145,43 @@ export function paisaje(canvas) {
     }
     frames=0
   }
-  return (estado,yo,orbita=null,modelos=[])=>{
+  return (estado,yo,orbita=null,modelos=[],opciones={})=>{
     regenerar()
+    kit=opciones.kit||{}
+    const sello=[kit.pintura,kit.casco,kit.llanta,kit.escape].join('-')
+    if(acabadoLocal!==sello) {
+      acabadoLocal=sello
+      for(const p of garajes[0]) if(p) {
+        escena.remove(p.raiz)
+        p.raiz.traverse(o=>o.geometry?.dispose())
+      }
+      garajes[0]=[]
+    }
     const retrato=camara.aspect<1
     const s=estado?.motos[yo].s ?? orbita?.s ?? 32
     const motos=estado?.motos ?? [{s,x:0,portada:!orbita}]
     const [x,y,z]=punto(motos[yo].x,0,s)
     const tunel=ambiente(s)==='Galería'
-    sol.intensity=tunel ? .36 : circuito.hora==='Noche'?.65:2.4
+    const ciclo=(1-Math.cos((estado?.tiempo??0)*Math.PI/90))*.5
+    sol.intensity=tunel ? .36 : circuito.hora==='Noche'?.65+ciclo*.85:2.4-ciclo*.93
+    sol.position.set(6-11*ciclo,7,-4)
+    escena.environmentIntensity=tunel?.46:.74+Math.sin(ciclo*3)*.18
     const horizonte={Alba:0xa69eac,Día:0x9cbace,Ocaso:0xb27572,Noche:0x27355a}
     escena.fog.color.set(tunel ? 0x254872 : horizonte[circuito.hora])
     relleno.intensity=tunel?1.12:circuito.hora==='Noche'?1.26:1.75
-    pista(s,motos,!!orbita)
+    const primera=estado && opciones.casco && !motos[yo].caida
+    pista(s,motos,!!orbita,estado?.tiempo??0)
+    trafico(estado,s,yo,opciones.eco)
     garajes.forEach((garaje,i)=>{
       garaje.forEach(p=>p.raiz.visible=false)
-      if(!motos[i]) return
-      const id=modelos[i]
-      const p=elegir(i,id===1 || id===2 ? id : 0)
+      if(!motos[i] || motos[i].ia!=null) return
+      const id=motos[i].modelo??modelos[i]
+      const p=elegir(i,Number.isInteger(id) && id>=0 && id<10 ? id : 0)
       const m=motos[i]
       p.raiz.visible=!!m && Math.abs(m.s-s)<145
       if(!p.raiz.visible) return
       // Sólo el piloto inclina la moto. La cámara sigue mostrando la curva.
-      p.pose(estado ? m : null,estado?.tiempo??0)
+      p.pose(estado ? m : null,estado?.tiempo??0,primera && i===yo)
       p.raiz.position.set(...punto(m.x,.013+(m.z||0),m.s))
       p.raiz.rotation.order='YXZ'
       p.raiz.rotation.y=-pendiente(m.s)-(m.desfase||0)-(m.giro||0)*(m.muro?.025:.20)
@@ -174,6 +198,16 @@ export function paisaje(canvas) {
       const lateral=motos[yo].x-Math.sign(motos[yo].x)*borde*.57
       camara.position.set(...punto(lateral,2.22+salto*.86+borde*.18,s-d))
       camara.lookAt(...punto(motos[yo].x*.83,-.61+salto*.49,s+15))
+      if(primera) {
+        const piloto=motos[yo]
+        camara.fov=(retrato?88:77)+piloto.v*.09
+        camara.position.set(...punto(piloto.x-.14*piloto.giro,1.58+salto,s+.29))
+        camara.lookAt(...punto(piloto.x+piloto.giro*1.1,.23+salto,s+11))
+        camara.rotateZ(piloto.giro*.115)
+      } else if(motos[yo].caida) {
+        camara.position.y+=1.55*Math.sin(motos[yo].caida*Math.PI/2)
+        camara.lookAt(x,y+.58,z)
+      }
       // Balanceo suave al entrar en curva, sin alterar la trayectoria.
       const inclinacion=(pendiente(s+12)-pendiente(s-5))*.125+(motos[yo].giro||0)*.033
       camara.rotateZ(inclinacion*Math.min(1,motos[yo].v/52))
@@ -193,10 +227,29 @@ export function paisaje(canvas) {
     camara.updateProjectionMatrix()
     camara.projectionMatrix.elements[8]=dx
     camara.projectionMatrix.elements[9]=dy
+    clima(camara,estado?.motos[yo],estado?.tiempo??0)
     renderer.info.reset()
     if(post) renderer.setRenderTarget(post.buffer)
     renderer.render(escena,camara)
     post?.pintar()
+    // Un retrovisor panorámico opcional, con recorte para no borrar el HUD.
+    if(estado && estado.tiempo>=0 && opciones.espejo && !motos[yo].caida) {
+      const w=Math.min(300,innerWidth*.32),h=w*.27
+      const x0=(innerWidth-w)/2,y0=innerHeight-h-73
+      renderer.setViewport(x0,y0,w,h)
+      renderer.setScissor(x0,y0,w,h)
+      renderer.setScissorTest(true)
+      const espejo=camara.clone()
+      espejo.aspect=w/h
+      espejo.fov=33
+      espejo.position.set(...punto(motos[yo].x,1.53,s-1.42))
+      espejo.lookAt(...punto(0,.64,s-14))
+      espejo.updateProjectionMatrix()
+      espejo.projectionMatrix.elements[0]*=-1
+      renderer.render(escena,espejo)
+      renderer.setScissorTest(false)
+      renderer.setViewport(0,0,innerWidth,innerHeight)
+    }
     const {calls,triangles}=renderer.info.render
     canvas.dataset.render=JSON.stringify({calls,triangles,ancho:canvas.width,alto:canvas.height,halo:!!post})
     medir(estado && estado.ganador<0)

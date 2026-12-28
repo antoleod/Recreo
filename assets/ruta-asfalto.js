@@ -27,7 +27,7 @@ const salida = `
 function firmamento(escena) {
   const tintes={Alba:[1.28,.65,.71],Día:[.87,1.38,1.75],Ocaso:[1,.94,1],Noche:[.19,.25,.49]}
   const cielo = new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{tinte:{value:new T.Vector3(...tintes[pista.hora])}, fase:{value:(pista.estilo%101)/100}},
+    uniforms:{tiempo:{value:0},tinte:{value:new T.Vector3(...tintes[pista.hora])}, fase:{value:(pista.estilo%101)/100}},
     depthWrite:false,
     vertexShader:`
     varying vec3 rayo;
@@ -38,7 +38,7 @@ function firmamento(escena) {
     fragmentShader:`
     varying vec3 rayo;
     uniform vec3 tinte;
-    uniform float fase;
+    uniform float fase,tiempo;
     ${ruido}
     void main(){
       vec3 d=normalize(rayo);
@@ -46,7 +46,7 @@ function firmamento(escena) {
       vec3 cielo=mix(vec3(.87,.285,.19),vec3(.095,.145,.38),smoothstep(-.035,.16,y));
       cielo=mix(cielo,vec3(.006,.019,.082),smoothstep(.115,.47,y));
       // Nubes estratificadas y aureola solar. El norte recibe cortinas de aurora.
-      vec2 uv=d.xz/max(.06,y+.09);
+      vec2 uv=d.xz/max(.06,y+.09)+vec2(tiempo*.004,0.);
       float nube=.62*noise2(uv*vec2(1.2,3.)+fase*9.)+.38*noise2(uv*vec2(3.8,8.));
       float filamentos=noise2(uv*vec2(8.,18.)+fase*4.);
       float capa=smoothstep(.43,.7,nube+.13*(filamentos-.5))*smoothstep(.01,.22,y);
@@ -96,6 +96,10 @@ function firmamento(escena) {
         cielo=mix(vec3(.014,.064,.125),vec3(.42,.24,.25),exp(12.*y));
         cielo+=agua*vec3(.04,.12,.17)+vec3(.8,.27,.11)*agua*exp(-abs(d.x-.32)*9.);
       }
+      // Trazas de luz rasante entre estratos. Mantener el horizonte legible.
+      float rayos=noise2(vec2((d.x-astro.x)/max(.2,1.1-y)*22.,fase));
+      cielo+=vec3(.47,.21,.08)*rayos*exp(-radio*3.)*(1.-capa);
+      cielo=mix(cielo,cielo*vec3(.66,.79,1.15),.5+.5*sin(tiempo*.039-1.6));
       gl_FragColor=vec4(cielo*tinte,1.);
       ${salida}
     }`
@@ -103,6 +107,7 @@ function firmamento(escena) {
   cielo.frustumCulled=false
   cielo.renderOrder=10
   escena.add(cielo)
+  return cielo.material.uniforms.tiempo
 }
 
 // Textura analítica en coordenadas de la pista. Los reflejos largos se rompen
@@ -141,7 +146,7 @@ function calzada(escena) {
   cinta.anillos(filas,false)
   const material = new T.ShaderMaterial({
     side:T.DoubleSide, vertexColors:true,
-    uniforms:{luces:{value:new T.Vector3()},neon:{value:new T.Color(pista.neon)},meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
+    uniforms:{tiempo:{value:0},luces:{value:new T.Vector3()},neon:{value:new T.Color(pista.neon)},meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
     vertexShader:`
       varying vec2 uvPista; varying float interior; varying vec3 mundo;
       varying float dist;
@@ -154,7 +159,7 @@ function calzada(escena) {
       varying vec2 uvPista; varying float interior; varying vec3 mundo;
       varying float dist;
       uniform vec3 a,b,neon,luces;
-      uniform float meta,agua;
+      uniform float meta,agua,tiempo;
       ${ruido}
       float linea(float x,float w){
         float aa=max(.002,fwidth(x)*.68);
@@ -206,6 +211,27 @@ function calzada(escena) {
         base+=vec3(1.6,.68,.28)*solar*(1.-interior)*agua*(1.-luces.z);
         float franja=exp(-abs(x-w+.33)*2.1)*pow(.5+.5*cos(s*.524),6.);
         base+=neon*franja*veta*(.25+agua);
+        // Charcos discontinuos, brillos longitudinales y goma de neumático.
+        vec2 huella=vec2(uvPista.x,s);
+        float parche=noise2(huella*vec2(.73,.24))+veta*.32;
+        float mojado=smoothstep(.57,.98,parche)*agua;
+        float raspado=noise2(huella*vec2(23.,.37));
+        float rodadas=exp(-pow(abs(mod(x+.6,3.3)-1.65)*4.,2.));
+        base*=1.-rodadas*.33*(.35+raspado);
+        base+=vec3(.016,.023,.042)*raspado*grano;
+        float lampara=pow(max(0.,cos(s*.2618)),12.);
+        vec3 reflejoLed=mix(vec3(.94,.39,.18),neon,step(0.,uvPista.x));
+        base+=mojado*(.18+veta)*reflejoLed*exp(-abs(x-w*.77)*2.1)*(.35+lampara);
+        base+=mojado*mix(vec3(.035,.06,.11),vec3(.28,.11,.08),solar);
+        ${pista.clima==='Lluvia'?`
+          vec2 baldosa=huella*3.;
+          float ondula=fract(hash(floor(baldosa))+tiempo*1.35);
+          float gota=length(fract(baldosa)-.5);
+          base+=mojado*.09*(1.-ondula)*linea(gota-ondula*.43,.018);
+        `:''}
+        ${pista.clima==='Nieve'?`
+          base=mix(base,vec3(.56,.71,.91),smoothstep(w-.48,w+.73,x+.65*veta));
+        `:''}
         base*=contacto(a,vec3(.9,.06,.02),luces.x)*contacto(b,vec3(.03,.46,.74),luces.y);
         base=mix(base,vec3(.34,.21,.23),smoothstep(40.,200.,dist));
         gl_FragColor=vec4(base,1.);
@@ -213,7 +239,7 @@ function calzada(escena) {
       }`
   })
   cinta.malla(escena,material)
-  return {sombras:[material.uniforms.a.value,material.uniforms.b.value],
+  return {relojVia:material.uniforms.tiempo,sombras:[material.uniforms.a.value,material.uniforms.b.value],
     luces:material.uniforms.luces.value}
 }
 
@@ -393,7 +419,7 @@ function ciudad(escena,ligero) {
 }
 
 export function ruta(escena,ligero) {
-  firmamento(escena)
+  const reloj=firmamento(escena)
   // Superficie real para cortar las bases de los edificios a nivel del agua.
   const mar=new T.Mesh(new T.PlaneGeometry(570,570),new T.ShaderMaterial({
     vertexShader:`
@@ -419,7 +445,7 @@ export function ruta(escena,ligero) {
   }))
   mar.rotation.x=-Math.PI/2
   escena.add(mar)
-  const {sombras,luces}=calzada(escena)
+  const {sombras,luces,relojVia}=calzada(escena)
   const urbano=['Metrópolis','Puerto'].includes(pista.paisaje)
   const fondo=urbano ? ciudad(escena,ligero) : new T.Group()
   if(!urbano) escena.add(fondo)
@@ -445,7 +471,8 @@ export function ruta(escena,ligero) {
       `)
   }
   const tramos=new Map()
-  return (s,motos,orbita)=>{
+  return (s,motos,orbita,t=0)=>{
+    reloj.value=relojVia.value=t
     const [x,,z]=punto(0,0,s)
     mar.position.set(x,-14,z)
     fondo.visible=mar.visible=orbita || ambiente(s-24)!=='Galería' || ambiente(s+75)!=='Galería'

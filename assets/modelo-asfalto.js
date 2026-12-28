@@ -183,7 +183,9 @@ function piloto(color, chapa) {
   return {grupo,animar}
 }
 
-export function prototipo(color, ligero, modelo=0) {
+export function prototipo(color, ligero, variante=0, kit={}) {
+  const casco=kit.casco?0xf9fcff:color
+  const modelo=[0,1,2,0,1,2,1,0,1,2][variante]
   const raiz = new T.Group(), cuerpo = new T.Group()
   raiz.add(cuerpo)
   const chapa = pbr(.36,.235)
@@ -254,6 +256,46 @@ export function prototipo(color, ligero, modelo=0) {
       return [l*(.194+.041*Math.cos(a)),.493+i*.0057+.021*Math.sin(a),.481-i*.004+.032*Math.sin(a)]
     })
     metal.tubo(espira,.009,0xe29d4c,5, ejeY)
+    // Kits con firmas propias. Todos comparten los ejes físicos y el
+    // triángulo asiento, estribos y manos del piloto de competición.
+    const ala=(y,z,r,tinte)=>panel.perfil([[l*.22,y,z,.04,.045],
+      [l*r,y+.045,z+.14,.12,.021],[l*r,y+.13,z+.22,.026,.015]],tinte,8,.52)
+    if(variante===3) {
+      panel.perfil([[l*.34,.57,-.62,.054,.14],[l*.365,.48,-.22,.075,.22],
+        [l*.35,.49,.33,.06,.18]],carbono,12,.51)
+      for(let j=0;j<4;j++) luz.tubo([[l*.437,.38+j*.065,-.35],[l*.433,.39+j*.065,.19]],.012,color)
+      ala(1,.62,.44,color)
+    }
+    if(variante===4) {
+      for(let j=0;j<3;j++) panel.perfil([[l*.32,.94-j*.138,-.94,.04,.05],
+        [l*.48,.86-j*.138,-.55,.105,.117],[l*.39,.73-j*.138,-.18,.065,.09]],j===1?acero:color,8,.54)
+      metal.tubo([[l*.21,.66,-1.23],[l*.52,.55,-.56],[l*.48,.31,.06]],.048,carbono)
+    }
+    if(variante===5) {
+      metal.tubo([[l*.22,.69,.52],[l*.28,1.35,.93],[l*.23,1.46,.94]],.032,plata)
+      panel.tubo([[l*.23,1.44,.94],[0,1.44,.94]],.055,carbono,8,ejeY)
+      for(let j=0;j<5;j++) metal.tubo([[l*.37,.38+j*.037,-.36],[l*.39,.38+j*.037,-.06]],.014,plata)
+    }
+    if(variante===6) {
+      panel.perfil([[l*.16,.79,.38,.093,.092],[l*.19,.98,.85,.086,.055],[l*.15,1.16,1.38,.05,.021]],color)
+      luz.tubo([[0,1.15,1.37],[l*.18,1.15,1.37]],.022,freno,8,ejeY)
+      metal.tubo([[l*.27,.33,-.55],[l*.37,.28,-.04],[l*.28,.43,.32]],.03,plata)
+      continue
+    }
+    if(variante===7) {
+      ala(.74,-1.03,.54,color)
+      ala(.97,.57,.55,carbono)
+      luz.tubo([[l*.32,1,.6],[l*.55,1.1,.8]],.016,hielo)
+    }
+    if(variante===8) {
+      panel.perfil([[l*.26,1.07,.59,.096,.06],[l*.22,1.19,.98,.17,.13],
+        [l*.21,1.18,1.25,.18,.12]],color,12,.53)
+      luz.tubo([[0,1.16,1.261],[l*.35,1.16,1.261]],.017,freno,8,ejeY)
+    }
+    if(variante===9) {
+      panel.perfil([[l*.21,.91,.39,.07,.07],[l*.36,1.03,.72,.084,.093],[l*.41,1.27,1.24,.029,.035]],color,8,.59)
+      luz.tubo([[l*.41,1.26,1.25],[l*.38,1.07,.77]],.015,hielo)
+    }
     if(raid) {
       // Alforjas rígidas biseladas, protecciones tubulares y doble firma vertical.
       panel.perfil([[l*.32,.8,.44,.07,.11],[l*.37,.8,.59,.16,.23],
@@ -309,6 +351,11 @@ export function prototipo(color, ligero, modelo=0) {
     luz.tubo([[l*.411,.746,-.698],[l*.413,.637,-.479],[l*.341,.479,-.17]],.012,hielo)
     panel.tubo([[l*.413,.815,-.726],[l*.418,.776,-.597],[l*.389,.648,-.31]],.02,blanco)
   }
+  if(kit.escape) for(const l of [-1,1]) {
+    metal.perfil([[l*.32,.4,.18,.045],[l*.49,.65,.82,.096],[l*.5,.82,1.31,.1]],plata,12)
+    fibra.perfil([[l*.5,.82,1.31,.077],[l*.5,.83,1.33,.077]],oscuro,12)
+    luz.perfil([[l*.5,.83,1.33,.052],[l*.5,.835,1.34,.052]],hielo,12)
+  }
   // Guardabarros que sigue el arco real de la rueda delantera.
   const arco = []
   for(let i=0;i<=16;i++) {
@@ -322,25 +369,36 @@ export function prototipo(color, ligero, modelo=0) {
   vidrio.malla(cuerpo,cristal)
   luz.malla(cuerpo,luces)
   const ruedas = [-.9,.9].map(z => {
-    const r = rueda(z<0 ? .127 : modelo===2 ? .215 : .184,color,ligero ? 32 : 56)
+    const r = rueda(z<0 ? .127 : modelo===2 ? .215 : .184,kit.llanta?0xffba39:color,ligero ? 32 : 56)
     r.position.set(0,.387,z)
     cuerpo.add(r)
     return r
   })
-  const persona = piloto(color,chapa)
-  cuerpo.add(persona.grupo)
+  const persona = piloto(casco,chapa)
+  raiz.add(persona.grupo)
   const iluminar=efectos(raiz,cuerpo,ligero)
-  function pose(m,tiempo) {
+  function pose(m,tiempo,primera=false) {
     iluminar(m,tiempo)
-    persona.grupo.visible = !!m
+    persona.grupo.visible = !!m && !primera
     if (m) persona.animar(m)
     chapa.emissive.set(m?.impacto ? 0xff3155 : 0)
     chapa.emissiveIntensity = 1.2
     for (const r of ruedas) r.rotation.x = -(m?.s || 0)/.384
     const caida=m?.caida ? Math.min(1,(2-m.caida)*3.8) : 0
     const apoyo=m?.muro ? m.muro*.095 : -(m?.giro || 0)*.39
+    cuerpo.rotation.y=m?.vuelo?Math.min(1,(m.acrobacia||0)/20)*apoyo*1.35:0
     cuerpo.rotation.z=apoyo*(1-caida)-1.37*caida*(m?.accidente?-Math.sign(m.x):1)
-    cuerpo.position.y=.392*caida
+    const cabeceo=m?.truco==='Caballito'?.29:m?.truco==='Invertido'?-.18:0
+    cuerpo.rotation.x+=(cabeceo-cuerpo.rotation.x)*.18
+    cuerpo.position.y=.392*caida+.89*Math.abs(Math.sin(cuerpo.rotation.x))
+    persona.grupo.rotation.copy(cuerpo.rotation)
+    persona.grupo.position.copy(cuerpo.position)
+    if(caida) {
+      const t=2-m.caida
+      persona.grupo.position.set((m.x>0?-1:1)*caida*1.35,.38*caida+Math.sin(Math.min(1,t*1.6)*Math.PI)*.83,-caida*1.65)
+      persona.grupo.rotation.set(-caida*1.46,caida*2.7,.32*caida)
+    }
+    chapa.roughness=.235+.37*(1-(m?.estabilidad??100)/100)
   }
   return {raiz,pose}
 }

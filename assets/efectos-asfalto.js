@@ -50,9 +50,9 @@ export function efectos(raiz,cuerpo,ligero) {
   return (m,tiempo)=>{
     halo.visible=!!m && !m.caida
     halo.material.uniforms.fuerza.value=m?.frenando || m?.muro ? 1 : .29
-    chispas.visible=!!m?.muro && m.v>1
+    chispas.visible=!!m && ((m.muro && m.v>1) || m.impacto>0 || m.caida>1.46)
     if(!chispas.visible) return
-    const lado=m.muro
+    const lado=m.muro || (m.x>0?-1:1)
     for(let i=0;i<cantidad;i++) {
       const p=semillas[i]
       const t=((tiempo/p.duracion+p.fase)%1)*p.duracion
