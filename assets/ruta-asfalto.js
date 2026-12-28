@@ -422,6 +422,7 @@ export function ruta(escena,ligero) {
   const reloj=firmamento(escena)
   // Superficie real para cortar las bases de los edificios a nivel del agua.
   const mar=new T.Mesh(new T.PlaneGeometry(570,570),new T.ShaderMaterial({
+    uniforms:{tiempo:reloj},
     vertexShader:`
     varying vec3 mundo;
     void main(){
@@ -431,8 +432,9 @@ export function ruta(escena,ligero) {
     fragmentShader:`
     varying vec3 mundo;
     ${ruido}
+    uniform float tiempo;
     void main(){
-      vec2 p=mundo.xz;
+      vec2 p=mundo.xz+vec2(.17*tiempo,.31*tiempo);
       float ola=.55*noise2(p*vec2(.65,3.8))+.45*noise2(p*vec2(.126,1.4));
       vec3 r=normalize(mundo-cameraPosition);
       vec3 color=mix(vec3(.008,.04,.098),vec3(.039,.185,.257),ola);

@@ -176,7 +176,7 @@ export function convoy(escena,ligero) {
       })
       contacto(c,3.5,c.largo*3.2)
       matriz.position.set(...punto(c.x,.035,c.s))
-      matriz.rotation.set(Math.atan(cuesta(c.s))*Math.sign(c.v||1),-pendiente(c.s)+(c.v<0?Math.PI:0),0,'YXZ')
+      matriz.rotation.set(Math.atan(cuesta(c.s))*Math.sign(c.v||1),-pendiente(c.s)+(c.v<0?Math.PI:0)+(c.angulo||0),0,'YXZ')
       matriz.scale.setScalar(1)
       matriz.updateMatrix()
       for(const mesh of moldes[c.tipo]) {

@@ -1,4 +1,4 @@
-import { taller, decidir, circulacion, rejilla, posicion } from './liga-asfalto.js'
+import { taller, decidir, circulacion, rejilla, posicion, comparar } from './liga-asfalto.js'
 // Coordenadas de pista en metros. Sólo el anfitrión avanza el reloj.
 import { elevacionVia, pista, META, centro, pendiente } from './circuitos-asfalto.js'
 export { META, centro, pendiente }
@@ -66,7 +66,7 @@ function perder(m,puntos) {
   if (m.estabilidad) return
   m.caida = 2
   m.muro = m.contacto = 0
-  m.desfase = m.v = m.giro = m.z = m.vz = m.turbo = 0
+  m.derrape = m.desfase = m.v = m.giro = m.z = m.vz = m.turbo = 0
   m.vuelo = m.limpio = false
   m.rampa = m.desvio = -1
   m.duracion = 0
@@ -172,7 +172,8 @@ function mover(m, teclas) {
   const arcen=Math.abs(m.x)>pista.ancho-.88
   m.frenando=!!(teclas & FRENO)
   const aFondo=(teclas & FONDO) && (teclas & GAS)
-  const tope=m.muro ? 9 : arcen ? 33 : m.turbo ? 92 : rapido ? 84 : aFondo ? maxima+6 : maxima
+  const estela=m.rebufo>6?4:0
+  const tope=m.muro ? 9 : arcen ? 33 : m.turbo ? 92 : rapido ? 84 : maxima+(aFondo?6:0)+estela
   const aceleracion = teclas & FRENO ? -27-3*(ajuste.frenos||0) : m.turbo ? 34 : teclas & GAS ? (rapido?24:motor+(aFondo?5:0)) : -6
   // Salir de la calzada o terminar el turbo desacelera de forma progresiva.
   const limite=Math.max(tope,m.v-(m.muro?46:arcen?29:19)*PASO)
@@ -188,6 +189,10 @@ function mover(m, teclas) {
   const agarre=pista.clima==='Nieve'?.88:pista.clima==='Lluvia'?.94:1
   const mando=m.giro*(m.vuelo ? .48 : agarre*direccion*(1+.035*(ajuste.goma||0)))
   if(m.modelo!=null) {
+    if(m.vuelo && Math.abs(m.giro)>.7 && m.salto) {
+      m.acrobacia=(m.acrobacia||0)+1
+      if(m.acrobacia===21) premio(m,15,'Latigazo +15')
+    } else if(!m.vuelo) m.acrobacia=0
     const previa=m.truco
     m.truco=m.vuelo ? 'Salto' : m.muro ? '' :
       m.frenando && m.v>24 ? Math.abs(m.giro)>.54?'Derrape':'Invertido' :
@@ -202,7 +207,11 @@ function mover(m, teclas) {
   // El pretil absorbe el movimiento exterior. Para despegarse hay que
   // girar hacia el interior, sin rebotes ni correcciones automáticas.
   m.desfase=m.muro ? 0 : desfase*(1-Math.abs(mando)*.15)
-  const lateral=mando*Math.min(11*PASO,avance*.65)+avance*Math.tan(m.desfase)
+  // El freno carga la rueda delantera. La trasera deriva durante un
+  // instante y vuelve a agarrar al soltarlo. En nieve tarda más.
+  m.derrape=m.muro || m.vuelo ? 0 :
+    (m.derrape||0)*(.9+.13*(1-agarre))+(m.truco==='Derrape'?mando*.045:0)
+  const lateral=(mando+m.derrape)*Math.min(11*PASO,avance*.65)+avance*Math.tan(m.desfase)
   m.x=limitar(m.x+lateral,.6-pista.ancho,pista.ancho-.6)
   m.s+=avance
   acrobacias(m,m.s-avance)
@@ -264,7 +273,7 @@ function reglas(e) {
   const m=e.motos[0]
   const activos=e.motos.filter(o=>!o.fuera)
   if(e.modo==='elimina' && e.tiempo>=e.eliminacion) {
-    const ultimo=activos.sort((a,b)=>a.s-b.s).at(-1)
+    const ultimo=activos.sort(comparar).at(-1)
     ultimo.fuera=true
     e.eliminacion+=12
     if(ultimo===m || activos.length===2) {
@@ -277,7 +286,7 @@ function reglas(e) {
     e.nivel=Math.min(5,1+Math.floor(5*m.s/META))
     const cerca=circulacion(e,m.s).some(c=>c.tipo>=4 && Math.abs(c.s-m.s)<16)
     e.captura=limitar(e.captura+(cerca && m.v<14?PASO:-PASO*.6),0,5)
-    if(e.captura>=5) e.final='Detenido'
+    if(e.captura>=4.99) e.final='Detenido'
   }
   if(['vida','trafico'].includes(e.modo) && m.caida) e.final='Fin de ruta'
   if(e.modo==='arena' && m.bajas>=3) e.final='Victoria'
@@ -290,7 +299,7 @@ export function avanzar(estado, mandos) {
   if (estado.tiempo < 0) return
   const motos = estado.motos
   const antes = motos.map(m => m.s)
-  const orden=motos.map((m,i)=>m.ia==null ? mandos[i] : decidir(estado,m))
+  const orden=motos.map((m,i)=>m.fuera || m.s>=META ? 0 : m.ia==null ? mandos[i] : decidir(estado,m))
   motos.forEach((m,i)=>{
     if(m.fuera || m.s>=META) return
     mover(m,orden[i])
@@ -325,7 +334,7 @@ export function avanzar(estado, mandos) {
   for(const [m,i] of victimas) {
     if(m.caida) continue
     m.enemigo=i
-    perder(m,25)
+    perder(m,estado.modo==='arena'?48:25)
     if(m.caida) {
       motos[i].bajas=(motos[i].bajas||0)+1
       premio(motos[i],35,'Derribo +35')
@@ -336,7 +345,7 @@ export function avanzar(estado, mandos) {
   if(rejilla(estado.modo)) {
     if(motos[0].s<META) return
     estado.puesto=posicion(estado,motos[0])
-    estado.ganador=motos.indexOf(motos.filter(o=>!o.fuera).sort((a,b)=>b.s-a.s)[0])
+    estado.ganador=motos.indexOf(motos.filter(o=>!o.fuera).sort(comparar)[0])
     if(estado.modo==='arena') estado.final='Objetivo pendiente'
     return
   }

@@ -25,6 +25,7 @@ export function inclinacion(boton,estado,centrar) {
   const lecturas=new Map()
   const aguja=centrar.querySelector('i')
   let activo=false, desactivado=false, rotacion, giro=0, objetivo=0, instante=0
+  let levantarHasta=0
   let aviso, espera, origen, intento=0, norte, rumboPlano=0, solicitado=false
   function informar(texto) {
     clearTimeout(aviso)
@@ -32,6 +33,7 @@ export function inclinacion(boton,estado,centrar) {
     if(texto) aviso=setTimeout(()=>{estado.textContent=''},4400)
   }
   function reiniciar() {
+    levantarHasta=0
     giro=objetivo=0
     origen=null
     norte=null
@@ -106,12 +108,20 @@ export function inclinacion(boton,estado,centrar) {
     registrar('orientación',lateral(e.beta,e.gamma,rotacion))
   }
   function mover(e) {
+    // Impulso corto hacia arriba, con aceleración lineal sin gravedad.
+    const a=e.acceleration
+    if(a && activo && Number.isFinite(a.y) && Number.isFinite(a.x)) {
+      const t=angulo()*rad
+      const vertical=a.y*Math.cos(t)+a.x*Math.sin(t)
+      if(vertical>5.2 && performance.now()>levantarHasta+500) levantarHasta=performance.now()+800
+    }
     registrar('gravedad',acelerometro(e.accelerationIncludingGravity,angulo()))
   }
   centrar.onclick=()=>{
     if(norte!==null) norte=lecturas.get('brújula')?.valor ?? null
     rumboPlano=0
     for(const d of lecturas.values()) d.cero=d.valor
+    levantarHasta=0
     giro=objetivo=0
     aguja.style.left='50%'
     informar('Dirección centrada')
@@ -163,6 +173,7 @@ export function inclinacion(boton,estado,centrar) {
     instante=ahora
     return giro
   }
+  leer.levantar=()=>activo && performance.now()<levantarHasta
   leer.iniciar=()=>{
     if(!activo && !desactivado && !solicitado && navigator.maxTouchPoints && fuentes.length) {
       if(fuentes.some(f=>f.requestPermission) && !navigator.userActivation?.isActive)

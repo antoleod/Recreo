@@ -184,7 +184,7 @@ export function paisaje(canvas) {
       p.pose(estado ? m : null,estado?.tiempo??0,primera && i===yo)
       p.raiz.position.set(...punto(m.x,.013+(m.z||0),m.s))
       p.raiz.rotation.order='YXZ'
-      p.raiz.rotation.y=-pendiente(m.s)-(m.desfase||0)-(m.giro||0)*(m.muro?.025:.20)
+      p.raiz.rotation.y=-pendiente(m.s)-(m.derrape||0)*.43-(m.desfase||0)-(m.giro||0)*(m.muro?.025:.20)
       p.raiz.rotation.x=Math.atan(cuesta(m.s))+(m.vuelo ? m.vz*.02 : m.rampa>=0 ? .119 : 0)
       if (!estado && !orbita) p.raiz.rotation.y=-.91-pendiente(s)
     })

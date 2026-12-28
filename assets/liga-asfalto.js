@@ -29,7 +29,14 @@ export const modos={
 export const nombres=['Fiera','Aguja','Bala','Eco','Muro','Atlas','Rayo','Lince']
 export const rejilla=modo=>['carrera','elimina','arena','copa'].includes(modo)
 export const continuo=modo=>['vida','trafico','libre'].includes(modo)
-export const posicion=(e,m)=>1+e.motos.filter(o=>!o.fuera && o.s>m.s).length
+// El orden de llegada depende del instante de cruce, nunca de lo que
+// sobresalió la rueda durante el último paso de simulación.
+export function comparar(a,b) {
+  if(!!a.fuera!==!!b.fuera) return a.fuera?1:-1
+  if(a.pasos.length>=3 || b.pasos.length>=3) return (a.pasos[2]??Infinity)-(b.pasos[2]??Infinity)
+  return b.s-a.s
+}
+export const posicion=(e,m)=>1+e.motos.filter(o=>comparar(o,m)<0).length
 
 // El tráfico se evalúa sobre un itinerario periódico. No se envían coches
 // por la red. Con semilla y tiempo de partida ambos clientes ven lo mismo.
@@ -41,17 +48,34 @@ export function circulacion(e,s) {
   const paso=e.modo==='trafico'?62:103
   const largo=Math.ceil((META+700)/paso)*paso
   for(let i=0;i<largo/paso;i++) {
-    const n=fract((pista.estilo%997)*.113+i*.61803398875)
+    const n=fract(((pista.estilo+(e.variante||0))%997)*.113+i*.61803398875)
     const tipo=i%9===3?1:i%11===5?2:n>.65?3:0
     const v=i%5===1 ? -23 : [29,21,24,39][tipo]
-    const z=fract((i*paso+196+n*24+v*t+300)/largo)*largo-300
+    const z=fract((i*paso+178+n*24+v*t+300)/largo)*largo-300
     if(z<s-35 || z>s+185 || z<0 || z>META-15) continue
     // Mantener libre la parrilla durante el lanzamiento.
-    if(i>=largo/paso-2 && t<15) continue
-    const fase=t*.52+i
+    if(i>=largo/paso-2) continue
+    const fase=t*.52+i+(e.variante||0)*.02
     const cambio=v>0 && tipo===0 ? Math.tanh(3*Math.sin(fase)) : 0
     const x=(v<0?-.63:n>.5?.59:.04)*(pista.ancho-1)+cambio*.97
     coches.push({i,tipo,x,s:z,v,largo:tipo===1||tipo===2?4:2.15,alto:tipo===1||tipo===2?3:1.45})
+  }
+  // Separación de carrocerías. En un alcance, el vehículo trasero se
+  // atraviesa y sigue el ritmo del delantero. Es una corrección local
+  // reproducible por los invitados, sin posiciones enviadas por éstos.
+  for(const [i,a] of coches.entries()) for(let j=i+1;j<coches.length;j++) {
+    const b=coches[j]
+    const distancia=a.largo+b.largo+.22
+    if(Math.abs(a.s-b.s)>=distancia || Math.abs(a.x-b.x)>=2.08) continue
+    const lento=a.v<b.v?a:b, rapido=lento===a?b:a
+    if(lento.v<0) {
+      rapido.x=lento.x+2.3
+      continue
+    }
+    const giro=rapido.x>lento.x?1:-1
+    rapido.s=lento.s-distancia
+    rapido.angulo=.21*giro
+    rapido.v=lento.v
   }
   if(e.modo==='fuga') {
     const m=e.motos[0]
