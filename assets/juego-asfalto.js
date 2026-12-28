@@ -2,7 +2,7 @@ import { guardar, leer, crono } from './marcas-asfalto.js'
 import { inclinacion } from './inclinacion-asfalto.js'
 import { seleccionar, pista, distancia, valida } from './circuitos-asfalto.js'
 import { selector } from './selector-asfalto.js'
-import { TURBO, FONDO, salida, avanzar, interpolar, PASO, META, GAS, FRENO, IZQ, DER, GOLPE_I, GOLPE_D } from './motor-asfalto.js'
+import { LIMITE_MURO, TURBO, FONDO, salida, avanzar, interpolar, PASO, META, GAS, FRENO, IZQ, DER, GOLPE_I, GOLPE_D } from './motor-asfalto.js'
 import { ambiente } from './ruta-asfalto.js'
 import { paisaje } from './paisaje-asfalto.js'
 import { conectar } from './enlace-asfalto.js'
@@ -17,9 +17,9 @@ export function iniciar(app) {
   app.innerHTML = `<main id="asfalto">
     <canvas aria-hidden="true"></canvas>
     <div class="sombra"></div>
-    <nav><a href="./">‹ Recreo</a><button id="sonido" aria-pressed="false">Sonido · OFF</button></nav>
+    <nav><a href="./">‹ Recreo</a><button id="centrar" hidden aria-label="Centrar dirección"><span><i></i></span>Centrar</button><button id="sonido" aria-pressed="false">Sonido · OFF</button></nav>
     <section id="inicio">
-      <small><i></i> ATLAS 04 &nbsp; / &nbsp; <span id="marca"></span></small>
+      <small><i></i> ATLAS 05 &nbsp; / &nbsp; <span id="marca"></span></small>
       <h1>ASFALTO<br><em>SALVAJE</em></h1>
       <button id="elegir"><strong></strong><span></span>
         <svg id="croquis" aria-label="Primeras curvas" viewBox="0 0 112 32">
@@ -53,12 +53,13 @@ export function iniciar(app) {
     <section id="pista" hidden>
       <div id="hud"><strong></strong><div>Estabilidad <meter min="0" max="100"></meter></div><span></span></div>
       <div id="tramo"><b></b><span></span><div id="curva"></div></div>
-      <button id="pausa" aria-label="Pausar contrarreloj">Ⅱ <span></span></button>
+      <button id="pausa" aria-label="Pausar contrarreloj">❚❚ <span></span></button>
       <button id="turbo" data-m="128">Pulso 0</button>
+      <div id="roce" hidden><strong></strong><div><i></i></div></div>
       <output id="sensor" role="status"></output><div id="cuenta"></div>
       <div id="tacto">
         <div><button data-m="16">Q · Golpe</button><button data-m="4">◀︎</button><button data-m="8">▶︎</button></div>
-        <div><button data-m="32">Golpe · E</button><button data-m="2">Freno</button><button data-m="1">Gas</button><button id="inclinar" aria-pressed="false">Inclinar</button></div>
+        <div><button data-m="32">Golpe · E</button><button data-m="2">Freno</button><button data-m="1">Gas</button><button id="inclinar" aria-pressed="false">Activar giro</button></div>
       </div>
     </section>
     <dialog id="descanso">
@@ -73,7 +74,7 @@ export function iniciar(app) {
   </main>`
   const raiz = app.querySelector('#asfalto')
   const $ = selector => raiz.querySelector(selector)
-  const giroMovil=inclinacion($("#inclinar"),$("#sensor"))
+  const giroMovil=inclinacion($('#inclinar'),$('#sensor'),$('#centrar'))
   const dibujar = paisaje($('canvas'))
   let automatico=leer('automatico')!==false
   let reloj
@@ -225,7 +226,7 @@ export function iniciar(app) {
 
   function menu(error = '') {
     vistaLibre = null
-    $('nav').insertBefore($('#inclinar'),$('#sonido'))
+    $('nav').insertBefore($('#inclinar'),$('#centrar'))
     $('nav').append($('#sensor'))
     $('#orbita').hidden = true
     $('nav').hidden = false
@@ -255,10 +256,13 @@ export function iniciar(app) {
     $('#inicio').hidden = $('#fin').hidden = true
     reloj=crono(pista)
     $('#pausa').hidden=s.motos.length!==1
+    $('#roce').hidden=true
+    raiz.dataset.muro=0
     $('#tramo b').textContent=pista.f.nombre+' · '+pista.f.codigo
     $('#curva').textContent=''
     $('#sensor').textContent=''
     $('#pista').append($('#sensor'))
+    giroMovil.iniciar()
     $('#pista').hidden = false
     raiz.classList.add('corriendo')
   }
@@ -382,16 +386,26 @@ export function iniciar(app) {
     const viraje=pista.virajes.find(v=>v.s>m.s)
     const metros=viraje ? Math.ceil(viraje.s-m.s) : Infinity
     const flecha=viraje?.giro>0?'→ Derecha':'← Izquierda'
-    $('#curva').textContent=metros<Math.max(80,m.v*2.35) ? flecha+' · '+metros+' m' : ''
+    $('#curva').textContent=!m.muro && !m.caida && metros<Math.max(80,m.v*2.35) ? flecha+' · '+metros+' m' : ''
+    const roce=$('#roce')
+    roce.hidden=!m.muro
+    raiz.dataset.muro=m.muro||0
+    if(m.muro) {
+      const segundos=Math.ceil((LIMITE_MURO-m.contacto)*PASO)
+      const salida=m.muro>0?'← Gira a la izquierda':'Gira a la derecha →'
+      $('#roce strong').textContent=salida+' · '+segundos+' s'
+      $('#roce i').style.transform='scaleX('+(m.contacto/LIMITE_MURO)+')'
+      roce.classList.toggle('urgente',segundos<=5)
+    }
     const proxima=pista.rampas.find(r=>r.inicio>=m.s)
     const desvio=pista.atajos.find(a=>a.inicio>=m.s)
     const evento=!proxima || desvio?.inicio<proxima.inicio ? desvio : proxima
     const lado=evento?.x>0?'derecha':evento?.x<0?'izquierda':'centro'
     const cerca=evento && evento.inicio-m.s<155
     const guia=cerca ? (evento===desvio?'Atajo ':'Rampa ')+lado+' · '+Math.ceil(evento.inicio-m.s)+' m' : ambiente(m.s)
-    $('#tramo span').textContent=m.vuelo?'En vuelo · alinea la moto':m.duracion?m.aviso:
+    $('#tramo span').textContent=m.accidente?'Reapareces en el centro':m.muro?'Muro · frenado':m.vuelo?'En vuelo · alinea la moto':m.duracion?m.aviso:
       m.limpio?'Vía rápida · esquiva el rojo':Math.abs(m.x)>pista.ancho-.88?'Arcén · vuelve al centro':guia
-    $('#tramo').classList.toggle('riesgo',!!cerca || m.vuelo || m.limpio)
+    $('#tramo').classList.toggle('riesgo',!!m.muro || !!cerca || m.vuelo || m.limpio)
     $('#turbo').textContent=m.turbo?'¡Turbo!':(m.pulso>=30?'Turbo ':'Pulso ')+m.pulso
     $('#turbo').classList.toggle('listo',m.pulso>=30)
     raiz.classList.toggle('impulso',m.turbo>0)
@@ -399,7 +413,7 @@ export function iniciar(app) {
     $('meter').value = m.estabilidad
     $('#hud span').textContent = Math.ceil(META - m.s) + ' m'
     $('#cuenta').textContent = estado.tiempo < 0 ? Math.ceil(-estado.tiempo)
-      : m.caida ? 'Caída · ' + Math.ceil(m.caida) : m.impacto ? "−" + m.dano : estado.tiempo < .65 ? '¡YA!' : !automatico && m.v===0 ? 'Gas ↑' : ''
+      : m.caida ? (m.accidente?'Choque · ':'Caída · ') + Math.ceil(m.caida) : m.impacto ? "−" + m.dano : estado.tiempo < .65 ? '¡YA!' : !automatico && m.v===0 ? 'Gas ↑' : ''
     raiz.classList.toggle('tocado', m.impacto > 0)
   }
   menu()

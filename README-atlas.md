@@ -2,6 +2,14 @@
 
 [Jugar en Recreo](https://antoleod.github.io/Recreo/#asfalto) · [Controles, red y solución de problemas](README-asfalto.md) · [Arte de Marea 09](README-rediseno.md)
 
+## Atlas 05 · dirección y contacto con las barreras
+
+La barra situada sobre **Centrar** muestra la orden de giro. Sujeta el móvil en la posición normal de conducción y pulsa ese botón para fijar el punto neutro. Con el teléfono casi plano se usa también el cambio de ángulo alrededor de la pantalla cuando el navegador ofrece esa lectura. Los sensores se procesan en el dispositivo. Para multijugador solo viaja la orden de giro. Si falla el permiso, pulsa **Activar giro** desde la página HTTPS abierta en el navegador del sistema y revisa los permisos de movimiento del sitio. Sin lecturas válidas durante los primeros 4 segundos se muestran instrucciones para continuar con los botones.
+
+El anfitrión distingue arcén, pared y pretil de atajo. El primer contacto reduce la velocidad un 38 %, cancela el turbo y aplica frenado progresivo hasta un máximo de 9 m/s. La alarma indica hacia dónde salir y cuánto tiempo queda. Separarse, pararse o dejar de tocar la barrera durante un vuelo reinicia el contador. Tras 1200 pasos de contacto en movimiento, la moto cae y a los 2 segundos reaparece en el centro. La carrera sigue abierta.
+
+El efecto de chispas usa una sola malla dinámica por moto en contacto. Los reflejos de los faros, la luz de freno y el brillo solar se calculan sobre la calzada. Los dos parciales y la meta se señalan con pórticos integrados en los sectores de la carretera.
+
 ## Atlas 04 · lo que cambia al conducir
 
 El juego recuerda el último destino elegido, la modalidad de gas y la mejor vuelta de cada recorrido en el almacenamiento local del navegador. Se puede correr sin conceder permisos ni guardar datos. En sala, manda el circuito del anfitrión. Las referencias son testimonios cualitativos de jugadores, sin una clasificación estadística por popularidad.
@@ -29,7 +37,7 @@ El juego recuerda el último destino elegido, la modalidad de gas y la mejor vue
 
 Los 27 países tienen un itinerario propio en `assets/destinos-asfalto.js`. Cada fila define el nombre, entorno, hora, clima, separación entre vértices, amplitud, giros, rasantes y color de señalización. La miniatura muestra los primeros 800 metros. Las ubicaciones de EE. UU. conservan la generación por semilla. Los sectores de relieve, túneles, puentes y rampas usan las mismas coordenadas en el simulador y en el renderizador.
 
-En automático el acelerador se mantiene activo al soltar el freno. En el móvil, **Inclinar** solicita permiso y calibra la posición neutra. El juego admite las dos orientaciones horizontales y vertical. La zona muerta de 3° filtra el temblor. El giro alcanza el máximo a 23° y las flechas prevalecen. Si faltan lecturas o se rechazan los permisos, siguen disponibles los botones. Para probarlo usa la URL HTTPS publicada. Ambos jugadores deben actualizar la página para usar las salas v4.
+En automático el acelerador se mantiene activo al soltar el freno. En el móvil, **Activar giro** solicita permiso y calibra la posición neutra. El juego admite las dos orientaciones horizontales y vertical. La zona muerta de 1,4° filtra el temblor. El giro alcanza el máximo a 15° y las flechas prevalecen. Si faltan lecturas o se rechazan los permisos, siguen disponibles los botones. Para probarlo usa la URL HTTPS publicada. Ambos jugadores deben actualizar la página para usar las salas v5.
 
 ## Investigación y decisión
 
@@ -74,7 +82,7 @@ https://github.com/dr5hn/countries-states-cities-database | [ODbL v1.0](https://
 2. Hay tres rampas ámbar de 16 m por 1,9 m de alto. Al salir, la velocidad vertical es el 14 % de la velocidad de avance y la gravedad arcade vale 19 m/s². Superar 3 m/s verticales da 20 de Pulso. Soltar el giro antes de tocar tierra y aterrizar a más de 1,25 m del borde suma 25. Un giro fuerte o caer al borde resta 20 de estabilidad.
 3. Hay dos vías verdes elevadas de 144 m y 2,84 m de ancho, una por lado. Permiten 84 m/s frente a 69 en automático o 75 a fondo. Mantener el centro entre las dos balizas alternas otorga 35 de Pulso. Rozar el pretil anula el premio y la velocidad extra. Chocar con una baliza resta 15 de estabilidad y reduce la velocidad al 61 %.
 4. Q y E mantienen el ataque lateral de 2,85 m y 100°. La diferencia de altura debe ser inferior a 1,15 m. Cuatro golpes de 25 derriban, conceden 35 de Pulso al atacante y dejan al rival fuera 2 s. El Pulso tiene tope de 100. Mayús o el botón Turbo gastan 30 en tierra y permiten 92 m/s durante 1,55 s. Mantener pulsado puede consumir otra carga.
-5. El anfitrión elige antes de crear sala. El protocolo v4 incluye ficha y semilla en las instantáneas a unos 20 Hz. El invitado reconstruye al iniciar ronda, interpola posición y altura y responde con la ronda y una máscara de 17 bits, ocho para los botones, ocho para el giro analógico con signo y uno para acelerar a fondo. Las versiones de sala anteriores están aisladas.
+5. El anfitrión elige antes de crear sala. El protocolo v5 incluye ficha y semilla en las instantáneas a unos 20 Hz. El invitado reconstruye al iniciar ronda, interpola posición y altura y responde con la ronda y una máscara de 17 bits, ocho para los botones, ocho para el giro analógico con signo y uno para acelerar a fondo. Las versiones de sala anteriores están aisladas.
 
 ## Prueba y presupuesto
 

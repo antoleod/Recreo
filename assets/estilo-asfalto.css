@@ -220,3 +220,42 @@
   #asfalto #pausa {top:96px;right:calc(4% + 101px)}
   #asfalto #turbo {top:96px}
 }
+
+/* El indicador se mueve con el sensor incluso en la parrilla de salida. */
+#asfalto nav #centrar {
+  display:grid;place-items:center;gap:4px;padding:7px 10px 5px;
+  min-width:72px;font-size:11px;border-radius:12px;color:#b5ffff
+}
+#asfalto #centrar span {
+  position:relative;width:100%;height:4px;border-radius:8px;
+  background:linear-gradient(90deg,#52739b 48%,white 48% 52%,#52739b 52%)
+}
+#asfalto #centrar i {
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:50%;
+  width:9px;height:9px;background:#67ffeb;box-shadow:0 0 7px #35f5ff
+}
+#asfalto #roce {
+  position:absolute;top:24%;left:50%;transform:translateX(-50%);
+  background:#240f0ee6;border:1px solid #ffab4a;padding:9px 14px;border-radius:12px;
+  color:#ffe09a;text-align:center;white-space:nowrap;pointer-events:none;
+  font:800 clamp(12px,2vw,16px) system-ui;font-variant-numeric:tabular-nums
+}
+#asfalto #roce div {margin-top:5px;height:4px;background:#ffffff31;border-radius:3px}
+#asfalto #roce i {display:block;height:100%;background:#ff983e;transform-origin:left}
+#asfalto #roce.urgente {color:white;background:#991e24e8;border-color:#ff867c}
+#asfalto #roce.urgente i {background:#fff}
+#asfalto.corriendo[data-muro="1"] .sombra {box-shadow:inset -36px 0 68px -18px #ff5f18bb}
+#asfalto.corriendo[data-muro="-1"] .sombra {box-shadow:inset 36px 0 68px -18px #ff5f18bb}
+@media(any-pointer:coarse),(max-width:760px) {
+  #asfalto nav {left:2%;right:2%;align-items:center}
+  #asfalto nav > * {font-size:clamp(10px,2.9vw,13px);padding:10px 6px}
+  #asfalto nav #inclinar {font-size:clamp(10px,3vw,13px)}
+  #asfalto nav #centrar {min-width:54px}
+  #asfalto #roce {top:max(213px,27%)}
+}
+@media(max-height:560px) {
+  #asfalto.corriendo #centrar {position:absolute;right:0;top:44px}
+  #asfalto.corriendo #turbo {top:106px}
+  #asfalto #roce {top:32%}
+  #asfalto #pausa {right:calc(4% + 92px)}
+}

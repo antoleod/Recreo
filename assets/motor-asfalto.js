@@ -3,12 +3,14 @@ import { elevacionVia, pista, META, centro, pendiente } from './circuitos-asfalt
 export { META, centro, pendiente }
 export const TURBO = 128, FONDO = 1 << 16
 export const PASO = 1 / 60
+export const LIMITE_MURO = 20 * 60 // pasos a 60 Hz
 export const GAS = 1, FRENO = 2, IZQ = 4, DER = 8, GOLPE_I = 16, GOLPE_D = 32
 const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
 
 export function salida(numero, ronda = 1) {
   const motos = Array.from({ length: numero }, (_, i) => ({
     x: numero === 1 ? 0 : i ? 1 : -1, s: 0, v: 0, giro: 0,
+    muro: 0, contacto: 0, accidente: false, frenando: false,
     pasos: [], pulso: 0, turbo: 0, z: 0, vz: 0, vuelo: false, salto: false, rampa: -1,
     aviso: '', duracion: 0, desvio: -1, limpio: false, estabilidad: 100, caida: 0, golpe: 0, lado: 0, impacto: 0
   }))
@@ -36,6 +38,7 @@ function perder(m,puntos) {
   m.impacto = .22
   if (m.estabilidad) return
   m.caida = 2
+  m.muro = m.contacto = 0
   m.v = m.giro = m.z = m.vz = m.turbo = 0
   m.vuelo = m.limpio = false
   m.rampa = m.desvio = -1
@@ -113,6 +116,8 @@ function mover(m, teclas) {
     if (m.caida < 1e-8) {
       m.caida = 0
       m.estabilidad = 100
+      if(m.accidente) m.x=0
+      m.accidente=false
     }
     return
   }
@@ -121,17 +126,18 @@ function mover(m, teclas) {
   const analogico=limitar(((teclas<<16)>>24)/127,-1,1)
   const giro = teclas & (IZQ|DER) ? Number(!!(teclas & DER)) - Number(!!(teclas & IZQ)) : analogico
   m.giro += (giro - m.giro) * .19
-  if ((teclas & TURBO) && !m.turbo && m.pulso>=30 && !m.vuelo) {
+  if (!m.muro && (teclas & TURBO) && !m.turbo && m.pulso>=30 && !m.vuelo) {
     m.pulso-=30
     m.turbo=1.55
   }
   const rapido = m.desvio>=0 && m.limpio
   const arcen=Math.abs(m.x)>pista.ancho-.88
+  m.frenando=!!(teclas & FRENO)
   const aFondo=(teclas & FONDO) && (teclas & GAS)
-  const tope=arcen ? 33 : m.turbo ? 92 : rapido ? 84 : aFondo ? 75 : 69
+  const tope=m.muro ? 9 : arcen ? 33 : m.turbo ? 92 : rapido ? 84 : aFondo ? 75 : 69
   const aceleracion = teclas & FRENO ? -27 : m.turbo ? 34 : teclas & GAS ? (rapido?24:aFondo?19:14) : -6
   // Salir de la calzada o terminar el turbo desacelera de forma progresiva.
-  const limite=Math.max(tope,m.v-(arcen?29:19)*PASO)
+  const limite=Math.max(tope,m.v-(m.muro?46:arcen?29:19)*PASO)
   m.v = limitar(m.v + aceleracion * PASO, 0, limite)
   const avance = m.v * PASO
   // La inercia empuja al exterior según cambia el rumbo. La asistencia
@@ -145,6 +151,29 @@ function mover(m, teclas) {
   if(!m.vuelo && Math.abs(m.giro)<.04 && Math.abs(m.x)>pista.ancho-1.1)
     m.x-=Math.sign(m.x)*Math.min(3.2*PASO,avance*.4)
   acrobacias(m,m.s-avance)
+}
+
+// Contar contacto físico, no la entrada en el arcén. Si cambia la barrera,
+// la moto se despega o se detiene, se rompe la racha. Sólo simula el host.
+function rozamiento(m) {
+  const via=pista.atajos[m.desvio]
+  const desplazamiento=m.x-(via?.x ?? 0)
+  const limite=via ? via.ancho : pista.ancho-.6
+  const lado=Math.sign(desplazamiento)
+  if(m.caida || m.vuelo || m.v<.1 || Math.abs(desplazamiento)<limite-.001) {
+    m.muro=m.contacto=0
+    return
+  }
+  if(m.muro!==lado) {
+    m.v*=.62
+    m.contacto=0
+    m.turbo=0
+  }
+  m.muro=lado
+  if(++m.contacto>=LIMITE_MURO) {
+    m.accidente=true
+    perder(m,m.estabilidad)
+  }
 }
 
 export function avanzar(estado, mandos) {
@@ -167,6 +196,8 @@ export function avanzar(estado, mandos) {
     a.x = medio + mitad
     b.x = medio - mitad
   }
+
+  motos.forEach(rozamiento)
 
   // Resolver ambos intentos antes de aplicar daño permite golpes simultáneos.
   const victimas = []
@@ -193,6 +224,7 @@ export function avanzar(estado, mandos) {
 export function interpolar(a, b, t) {
   if (!a || a.ronda !== b.ronda || b.ganador >= 0) return b
   const motos = b.motos.map((m, i) => {
+    if(a.motos[i].caida && !m.caida) return m
     const copia = { ...m }
     for (const k of ['x', 's', 'v', 'giro', 'z', 'vz'])
       copia[k] = a.motos[i][k] + (m[k] - a.motos[i][k]) * limitar(t, 0, 1)

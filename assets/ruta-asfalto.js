@@ -48,12 +48,16 @@ function firmamento(escena) {
       // Nubes estratificadas y aureola solar. El norte recibe cortinas de aurora.
       vec2 uv=d.xz/max(.06,y+.09);
       float nube=.62*noise2(uv*vec2(1.2,3.)+fase*9.)+.38*noise2(uv*vec2(3.8,8.));
-      cielo+=vec3(.44,.33,.32)*smoothstep(.48,.88,nube)*smoothstep(.025,.25,y);
+      float filamentos=noise2(uv*vec2(8.,18.)+fase*4.);
+      float capa=smoothstep(.43,.7,nube+.13*(filamentos-.5))*smoothstep(.01,.22,y);
+      vec3 nubes=mix(vec3(.18,.22,.38),vec3(.84,.59,.47),1.-smoothstep(.44,.72,nube));
+      cielo=mix(cielo,nubes,capa*.76);
       vec3 astro=normalize(vec3(fase*.85-.42,.205+fase*.077,-1.));
       vec3 local=d-astro;
       vec2 p=vec2(dot(local,normalize(cross(astro,vec3(0,1,0)))),local.y);
       float radio=length(p);
       float visible=step(0.,dot(d,astro));
+      cielo+=vec3(.87,.41,.19)*exp(-radio*4.)*capa*visible;
       cielo+=vec3(.85,.28,.09)*exp(-abs(y)*18.)*(.25+.75*visible);
       vec2 estrellas=d.xy*510.;
       cielo+=step(.997,hash(floor(estrellas)))*(1.-smoothstep(0.,.25,length(fract(estrellas)-.5)))*smoothstep(.11,.35,y);
@@ -137,26 +141,26 @@ function calzada(escena) {
   cinta.anillos(filas,false)
   const material = new T.ShaderMaterial({
     side:T.DoubleSide, vertexColors:true,
-    uniforms:{neon:{value:new T.Color(pista.neon)},meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
+    uniforms:{luces:{value:new T.Vector3()},neon:{value:new T.Color(pista.neon)},meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
     vertexShader:`
-      varying vec2 uvPista; varying float interior;
+      varying vec2 uvPista; varying float interior; varying vec3 mundo;
       varying float dist;
       void main(){
-        uvPista=color.xy; interior=color.z;
+        mundo=position; uvPista=color.xy; interior=color.z;
         dist=distance(cameraPosition,position);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
       }`,
     fragmentShader:`
-      varying vec2 uvPista; varying float interior;
+      varying vec2 uvPista; varying float interior; varying vec3 mundo;
       varying float dist;
-      uniform vec3 a,b,neon;
+      uniform vec3 a,b,neon,luces;
       uniform float meta,agua;
       ${ruido}
       float linea(float x,float w){
         float aa=max(.002,fwidth(x)*.68);
         return 1.-smoothstep(w-aa,w+aa,abs(x));
       }
-      vec3 contacto(vec3 m,vec3 tinte){
+      vec3 contacto(vec3 m,vec3 tinte,float freno){
         vec2 d=uvPista-m.xy;
         // En portada la moto cruza la carretera en diagonal.
         if (m.z<0.) d=mat2(.614,-.789,.789,.614)*d;
@@ -164,7 +168,15 @@ function calzada(escena) {
         vec2 pie=vec2(d.x,abs(d.y)-.9);
         sombra=max(sombra,exp(-dot(pie*pie,vec2(20.,6.))));
         float reflejo=exp(-dot((d+vec2(0.,1.4))*(d+vec2(0.,1.4)),vec2(5.,.66)));
-        return vec3(1.-.94*sombra)+tinte*reflejo*abs(m.z);
+        // Huella de faros en movimiento y reflejo del piloto al frenar.
+        float cono=smoothstep(1.,3.,d.y)*(1.-smoothstep(4.,15.,d.y));
+        cono*=exp(-d.x*d.x/(1.2+.034*d.y*d.y));
+        float rojo=exp(-abs(d.x)*3.-abs(d.y+1.65)*1.25);
+        float encendido=step(.01,m.z);
+        vec3 haz=vec3(.65,.92,1.18)*cono*(.12+interior*.34+luces.z);
+        return vec3(1.-.94*sombra)+tinte*reflejo*abs(m.z)
+          +encendido*(haz+vec3(3.9,.05,.024)*rojo*freno);
+
       }
       void main(){
         float x=abs(uvPista.x),s=uvPista.y;
@@ -182,15 +194,27 @@ function calzada(escena) {
         // Caucho en la trazada y marcas transversales en la parrilla.
         base*=1.-.24*exp(-pow(abs(x-.87)*2.8,2.))*veta;
         if(abs(s-4.)<.22) base=mix(base,vec3(.86),step(x,5.));
+        float sector=meta/3.;
+        float parcial=min(abs(s-sector),abs(s-2.*sector));
+        base+=neon*linea(parcial-.45,.11);
+        base+=neon*.22*exp(-parcial*1.3);
         if(abs(s-meta)<1.) base=mix(vec3(.025),vec3(.92),mod(floor(uvPista.x*2.)+floor(s*2.),2.));
-        base*=contacto(a,vec3(.9,.06,.02))*contacto(b,vec3(.03,.46,.74));
+        vec3 rayo=normalize(mundo-cameraPosition);
+        vec3 astro=normalize(vec3(${((pista.estilo%101)/100*.85-.42).toFixed(5)},.205,-1.));
+        vec3 reflejo=reflect(rayo,vec3(0.,1.,0.));
+        float solar=pow(max(0.,dot(reflejo,astro)),78.)*veta*veta;
+        base+=vec3(1.6,.68,.28)*solar*(1.-interior)*agua*(1.-luces.z);
+        float franja=exp(-abs(x-w+.33)*2.1)*pow(.5+.5*cos(s*.524),6.);
+        base+=neon*franja*veta*(.25+agua);
+        base*=contacto(a,vec3(.9,.06,.02),luces.x)*contacto(b,vec3(.03,.46,.74),luces.y);
         base=mix(base,vec3(.34,.21,.23),smoothstep(40.,200.,dist));
         gl_FragColor=vec4(base,1.);
         ${salida}
       }`
   })
   cinta.malla(escena,material)
-  return [material.uniforms.a.value,material.uniforms.b.value]
+  return {sombras:[material.uniforms.a.value,material.uniforms.b.value],
+    luces:material.uniforms.luces.value}
 }
 
 const guia = new T.Vector3(0,0,1)
@@ -233,6 +257,34 @@ function arco(metal,luz,s,tunel,ligero) {
   }
 }
 
+// Los pórticos se sitúan en las distancias exactas del cronómetro.
+// Sus dos mitades comparten los lotes de metal y neón del sector visible.
+function controlSector(metal,luz,s,n) {
+  const tono=n===3 ? hielo : pista.neon
+  for(const l of [-1,1]) {
+    const p=(x,h,d=0)=>corte(l*x,h,s+d)
+    const costilla=[[7.4,-1,0],[7.8,2,.4],[7.25,5.7,1.3],[6.4,6.6,1.4],[2.5,7,1],[0,7,.6]]
+    metal.perfil(costilla.map(([x,h,d])=>[...p(x,h,d),.42,.51]),negro,8,.56,guia)
+    luz.tubo(costilla.map(([x,h,d])=>p(x-.07,h-.12,d-.48)),.083,tono,5,guia)
+    for(let i=0;i<3;i++) {
+      const x=4.8-.96*i
+      luz.tubo([p(x,6.48,.57),p(x-.43,6.92,.56),p(x,7.3,.57)],.091,tono,4,guia)
+    }
+    for(let i=0;i<5;i++) {
+      const y=1+i*.7
+      luz.tubo([p(7.05,y,-.1),p(7.47,y+.27,-.1)],.099,tono,5,guia)
+    }
+  }
+  if(n===3) {
+    for(let i=-9;i<=9;i++) luz.tubo([corte(i*.64,6,s),corte(i*.64+.32,6,s)],.19,i%2 ? naranja : hielo,6,guia)
+  } else {
+    for(let j=0;j<n;j++) {
+      const x=(j-(n-1)/2)*.55
+      luz.tubo([corte(x,6.3,s),corte(x,7.52,s)],.145,hielo,6,guia)
+    }
+  }
+}
+
 function sector(inicio,estructura,led,ligero,roca) {
   const rural=['alpino','tierra','rally','hielo'].includes(pista.acabado)
   const grupo = new T.Group(), metal = new Lote(), luz = new Lote()
@@ -262,6 +314,12 @@ function sector(inicio,estructura,led,ligero,roca) {
         }
       }
       if(rural) continue
+      // Bandas en la cara interna de las defensas para leer la velocidad.
+      for(let k=0;k<3;k++) {
+        const d=s+.62*k
+        luz.tubo([corte(l*6.61,.12,d),corte(l*6.72,.44,d+.29)],.055,
+          k===0 ? hielo : pista.neon,4,guia)
+      }
       // Aletas de balizamiento inclinadas, situadas fuera del límite de giro.
       const puntos = [[7.31,.1,0],[7.45,.95,.27],[7.46,1.21,.45]]
       metal.perfil(puntos.map(([x,y,d])=>[...corte(x*l,y,s+d),.105,.18]),azul,6)
@@ -277,9 +335,10 @@ function sector(inicio,estructura,led,ligero,roca) {
   for(let s=inicio;s<inicio+120;s+=8) {
     if (ambiente(s)==='Galería') arco(metal,luz,s,true,ligero)
     else if (ambiente(s)==='Puente' && s%40===0) arco(metal,luz,s,false,ligero)
-    if(s===Math.round(META/8)*8) {
-      for(let i=-9;i<=9;i++) luz.tubo([corte(i*.64,6,s),corte(i*.64+.32,6,s)],.19,i%2 ? naranja : hielo,6,guia)
-    }
+  }
+  for(let n=1;n<=3;n++) {
+    const s=META*n/3
+    if(s>=inicio && s<inicio+120) controlSector(metal,luz,s,n)
   }
   // Cara inferior del tablero y soportes inclinados visibles desde el mirador.
   const tablero=[]
@@ -360,7 +419,7 @@ export function ruta(escena,ligero) {
   }))
   mar.rotation.x=-Math.PI/2
   escena.add(mar)
-  const sombras=calzada(escena)
+  const {sombras,luces}=calzada(escena)
   const urbano=['Metrópolis','Puerto'].includes(pista.paisaje)
   const fondo=urbano ? ciudad(escena,ligero) : new T.Group()
   if(!urbano) escena.add(fondo)
@@ -412,9 +471,11 @@ export function ruta(escena,ligero) {
       tramos.set(inicio,grupo)
       escena.add(grupo)
     }
+    const frenando=m=>m?.frenando || m?.muro ? 1 : .1
+    luces.set(frenando(motos[0]),frenando(motos[1]),pista.hora==='Noche'?.65:0)
     sombras.forEach((v,i)=>{
       const m=motos[i]
-      v.set(m?.x||0,m?.s??-500,m?.portada?-1:m?.caida?0:1)
+      v.set(m?.x||0,m?.s??-500,m?.portada?-1:m?.caida || m?.vuelo?0:1)
     })
   }
 }

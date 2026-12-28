@@ -1,5 +1,5 @@
 // PeerJS Cloud sólo presenta a los dos navegadores. La carrera viaja por WebRTC.
-const prefijo = 'recreo-asfalto-v4-'
+const prefijo = 'recreo-asfalto-v5-'
 const errores = {
   'peer-unavailable': 'Sala inexistente o anfitrión desconectado. Comprueba el código.',
   'unavailable-id': 'Código ocupado. Vuelve a crear la sala.',

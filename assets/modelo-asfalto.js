@@ -1,3 +1,4 @@
+import { efectos } from './efectos-asfalto.js'
 import * as T from './three-asfalto.js'
 
 const V = T.Vector3
@@ -289,14 +290,18 @@ export function prototipo(color, ligero) {
   })
   const persona = piloto(color,chapa)
   cuerpo.add(persona.grupo)
-  function pose(m) {
+  const iluminar=efectos(raiz,cuerpo,ligero)
+  function pose(m,tiempo) {
+    iluminar(m,tiempo)
     persona.grupo.visible = !!m
     if (m) persona.animar(m)
     chapa.emissive.set(m?.impacto ? 0xff3155 : 0)
     chapa.emissiveIntensity = 1.2
     for (const r of ruedas) r.rotation.x = -(m?.s || 0)/.384
-    cuerpo.rotation.z = m?.caida ? -1.37 : -(m?.giro || 0)*.39
-    cuerpo.position.y = m?.caida ? .392 : 0
+    const caida=m?.caida ? Math.min(1,(2-m.caida)*3.8) : 0
+    const apoyo=m?.muro ? m.muro*.095 : -(m?.giro || 0)*.39
+    cuerpo.rotation.z=apoyo*(1-caida)-1.37*caida*(m?.accidente?-Math.sign(m.x):1)
+    cuerpo.position.y=.392*caida
   }
   return {raiz,pose}
 }

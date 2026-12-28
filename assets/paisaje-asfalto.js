@@ -135,7 +135,9 @@ export function paisaje(canvas) {
     const [x,y,z]=punto(motos[yo].x,0,s)
     const tunel=ambiente(s)==='Galería'
     sol.intensity=tunel ? .36 : circuito.hora==='Noche'?.65:2.4
-    escena.fog.color.set(tunel ? 0x254872 : 0x986c86)
+    const horizonte={Alba:0xa69eac,Día:0x9cbace,Ocaso:0xb27572,Noche:0x27355a}
+    escena.fog.color.set(tunel ? 0x254872 : horizonte[circuito.hora])
+    relleno.intensity=tunel?1.12:circuito.hora==='Noche'?1.26:1.75
     pista(s,motos,!!orbita)
     pilotos.forEach((p,i)=>{
       const m=motos[i]
@@ -144,10 +146,10 @@ export function paisaje(canvas) {
       // Anticipar el viraje con el cuerpo aunque el piloto no pulse flechas.
       const curva=pendiente(m.s+14)-pendiente(m.s-8)
       const apoyo=m.vuelo ? 0 : curva*Math.min(1,(m.v||0)/52)
-      p.pose(estado ? {...m,giro:Math.max(-1,Math.min(1,m.giro+apoyo))} : null)
+      p.pose(estado ? {...m,giro:Math.max(-1,Math.min(1,m.giro+apoyo))} : null,estado?.tiempo??0)
       p.raiz.position.set(...punto(m.x,.013+(m.z||0),m.s))
       p.raiz.rotation.order='YXZ'
-      p.raiz.rotation.y=-pendiente(m.s)-(m.giro||0)*.20
+      p.raiz.rotation.y=-pendiente(m.s)-(m.giro||0)*(m.muro?.025:.20)
       p.raiz.rotation.x=Math.atan(cuesta(m.s))+(m.vuelo ? m.vz*.02 : m.rampa>=0 ? .119 : 0)
       if (!estado && !orbita) p.raiz.rotation.y=-.91-pendiente(s)
     })
@@ -156,7 +158,10 @@ export function paisaje(canvas) {
       const salto=motos[yo].z || 0
       const d=(retrato?7.55:4.60)+motos[yo].v*.008
       camara.fov=(retrato?55:60)+motos[yo].v*.074+(motos[yo].turbo>0?4:0)
-      camara.position.set(...punto(motos[yo].x,2.22+salto*.86,s-d))
+      // Dejar ver la barrera entre la moto y la cámara en los roces.
+      const borde=Math.max(0,Math.abs(motos[yo].x)-circuito.ancho+2)
+      const lateral=motos[yo].x-Math.sign(motos[yo].x)*borde*.57
+      camara.position.set(...punto(lateral,2.22+salto*.86+borde*.18,s-d))
       camara.lookAt(...punto(motos[yo].x*.83,-.61+salto*.49,s+15))
       // Balanceo suave al entrar en curva, sin alterar la trayectoria.
       const inclinacion=(pendiente(s+12)-pendiente(s-5))*.125+(motos[yo].giro||0)*.033
