@@ -1,6 +1,6 @@
 # Asfalto Salvaje
 
-Prototipo estático para Recreo. Una carrera de 1.200 m, una moto en solitario o dos por WebRTC. No hay cuentas, guardado ni servidor de juego. El sonido es opcional.
+Prototipo estático para Recreo. Circuitos de 2 a 6 km con saltos, atajos y turbo (Mayús), [guía de Atlas](README-atlas.md), una moto en solitario o dos por WebRTC. No hay cuentas, guardado ni servidor de juego. El sonido es opcional.
 
 ## Probar en local
 
@@ -47,7 +47,7 @@ Desde la raíz, en la rama gh-pages, revisa y publica con
 
 ```sh
 git status --short
-git add index.html sw.js README-asfalto.md assets/*-asfalto.*
+git add index.html sw.js README-asfalto.md README-rediseno.md README-atlas.md assets/circuitos assets/*-asfalto.*
 git diff --cached --stat
 git commit -m "Integra Asfalto Salvaje con Three.js y salas PeerJS para dos"
 git push origin gh-pages

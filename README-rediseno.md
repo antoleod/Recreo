@@ -1,5 +1,7 @@
 # Asfalto Salvaje · Marea 09
 
+> Referencia histórica de Marea 09. La versión actual amplía las distancias, perfiles y mecánicas en [Atlas](README-atlas.md).
+
 ## Investigación antes del modelado
 
 Selección cualitativa de problemas recurrentes. No hay un recuento estadístico comparable. Metacritic bloqueó la consulta automatizada, por lo que no se le atribuyen votos ni citas. El [foro de Steam](https://steamcommunity.com/app/300380/discussions/0/613941122650718467/) es histórico y describe un estado anterior a la salida. Lo contrasté con [jugadores en Steam](https://steamcommunity.com/app/300380/negativereviews/?browsefilter=mostrecent&filterLanguage=english), [Nintendo Life](https://www.nintendolife.com/reviews/switch-eshop/road_redemption), [Nintendo World Report](https://www.nintendoworldreport.com/review/48870/road-redemption-switch-review), [TheSixthAxis](https://www.thesixthaxis.com/2017/11/21/road-rage-review/) y [Arkade](https://arkade.com.br/analise-arkade-road-rage/). Las dos últimas analizan Road Rage.
@@ -120,7 +122,7 @@ La biblioteca incluida sigue siendo Three 0.172.0. Se cambió únicamente la sel
 ```sh
 npm install --no-save three@0.172.0 esbuild@0.28.2
 cat > marea.js <<'JS'
-export { Scene, PerspectiveCamera, WebGLRenderer, Fog, Color, Group, Mesh, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute, DoubleSide, Vector3, ShaderMaterial, ACESFilmicToneMapping, DataTexture, FloatType, EquirectangularReflectionMapping, RGBAFormat, WebGLRenderTarget, OrthographicCamera, PlaneGeometry, SRGBColorSpace, HalfFloatType, LinearFilter } from 'three'
+export { InstancedMesh, Object3D, ConeGeometry, Scene, PerspectiveCamera, WebGLRenderer, Fog, Color, Group, Mesh, MeshStandardMaterial, MeshBasicMaterial, HemisphereLight, DirectionalLight, BufferGeometry, Float32BufferAttribute, DoubleSide, Vector3, ShaderMaterial, ACESFilmicToneMapping, DataTexture, FloatType, EquirectangularReflectionMapping, RGBAFormat, WebGLRenderTarget, OrthographicCamera, PlaneGeometry, SRGBColorSpace, HalfFloatType, LinearFilter } from 'three'
 JS
 ./node_modules/.bin/esbuild marea.js --bundle --format=esm --minify --legal-comments=inline --outfile=three-asfalto.js
 ```

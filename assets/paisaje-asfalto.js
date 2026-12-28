@@ -1,5 +1,5 @@
 import * as T from './three-asfalto.js'
-import { centro, pendiente } from './motor-asfalto.js'
+import { centro, pendiente, pista as circuito } from './circuitos-asfalto.js'
 import { prototipo } from './modelo-asfalto.js'
 import { altura, cuesta, ruta, ambiente } from './ruta-asfalto.js'
 
@@ -73,7 +73,27 @@ export function paisaje(canvas) {
   const contra=new T.DirectionalLight(0x7edfff,2.1)
   contra.position.set(-5,3,4)
   escena.add(sol,relleno,contra)
-  const pista=ruta(escena,ligero)
+  let pista, activa, decorado
+  function regenerar() {
+    if(activa===circuito) return
+    if(decorado) {
+      escena.remove(decorado)
+      const materiales=new Set()
+      decorado.traverse(m=>{
+        m.geometry?.dispose()
+        if(m.isInstancedMesh) m.dispose()
+        if(m.material) materiales.add(m.material)
+      })
+      materiales.forEach(m=>m.dispose())
+    }
+    activa=circuito
+    decorado=new T.Group()
+    escena.add(decorado)
+    pista=ruta(decorado,ligero)
+    escena.fog.far=circuito.clima==='Bruma'?119:ligero?165:210
+    sol.color.set({Alba:0xff9f85,Día:0xfff0cd,Ocaso:0xffc198,Noche:0x86aaff}[circuito.hora])
+    canvas.dataset.clima=circuito.clima
+  }
   const pilotos=[prototipo(0xff5216,ligero),prototipo(0x14e3ef,ligero)]
   pilotos.forEach(p=>escena.add(p.raiz))
   let escala=1
@@ -108,12 +128,13 @@ export function paisaje(canvas) {
     frames=0
   }
   return (estado,yo,orbita=null)=>{
+    regenerar()
     const retrato=camara.aspect<1
     const s=estado?.motos[yo].s ?? orbita?.s ?? 32
     const motos=estado?.motos ?? [{s,x:0,portada:!orbita}]
     const x=centro(s)+motos[yo].x, y=altura(s)
     const tunel=ambiente(s)==='Galería'
-    sol.intensity=tunel ? .36 : 2.4
+    sol.intensity=tunel ? .36 : circuito.hora==='Noche'?.65:2.4
     escena.fog.color.set(tunel ? 0x254872 : 0x986c86)
     pista(s,motos,!!orbita)
     pilotos.forEach((p,i)=>{
@@ -121,18 +142,19 @@ export function paisaje(canvas) {
       p.raiz.visible=!!m && Math.abs(m.s-s)<145
       if(!p.raiz.visible) return
       p.pose(estado ? m : null)
-      p.raiz.position.set(centro(m.s)+m.x,altura(m.s)+.013,-m.s)
+      p.raiz.position.set(centro(m.s)+m.x,altura(m.s)+.013+(m.z||0),-m.s)
       p.raiz.rotation.order='YXZ'
       p.raiz.rotation.y=-Math.atan(pendiente(m.s))-(m.giro||0)*.20
-      p.raiz.rotation.x=Math.atan(cuesta(m.s))
+      p.raiz.rotation.x=Math.atan(cuesta(m.s))+(m.vuelo ? m.vz*.02 : m.rampa>=0 ? .119 : 0)
       if (!estado && !orbita) p.raiz.rotation.y=-.91
     })
     let dx=0,dy=0
     if(estado) {
+      const salto=motos[yo].z || 0
       const d=(retrato?7.55:4.60)+motos[yo].v*.008
-      camara.fov=(retrato?55:60)+motos[yo].v*.074
-      camara.position.set(x-pendiente(s)*d,altura(s-d)+2.22,-s+d)
-      camara.lookAt(centro(s+15)+motos[yo].x*.83,altura(s+15)-.61,-s-15)
+      camara.fov=(retrato?55:60)+motos[yo].v*.074+(motos[yo].turbo>0?4:0)
+      camara.position.set(x-pendiente(s)*d,altura(s-d)+2.22+salto*.86,-s+d)
+      camara.lookAt(centro(s+15)+motos[yo].x*.83,altura(s+15)-.61+salto*.49,-s-15)
     } else {
       const a=orbita?.angulo ?? .12
       const elev=orbita?.elevacion ?? .156

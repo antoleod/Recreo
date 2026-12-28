@@ -1,10 +1,8 @@
 import * as T from './three-asfalto.js'
 import { Lote } from './modelo-asfalto.js'
-import { centro, META } from './motor-asfalto.js'
-
-export const altura = s => 2.7*Math.sin(s/74) - 1.15*Math.sin(s/39)
-export const cuesta = s => altura(s+.5)-altura(s-.5)
-export const ambiente = s => s>=540 && s<780 ? 'Galería' : s>=220 && s<540 || s>=960 ? 'Puente' : 'Bahía'
+import { centro, META, pista, altura, ambiente } from './circuitos-asfalto.js'
+import { variantes, horizonte } from './tramos-asfalto.js'
+export { altura, cuesta, ambiente } from './circuitos-asfalto.js'
 
 const ruido = `
 float hash(vec2 p) {
@@ -27,7 +25,9 @@ const salida = `
 // Fondo a distancia infinita. El rayo se calcula en coordenadas mundiales para
 // que el horizonte y el planeta permanezcan fijos al orbitar alrededor de la moto.
 function firmamento(escena) {
+  const tintes={Alba:[1.28,.65,.71],Día:[.87,1.38,1.75],Ocaso:[1,.94,1],Noche:[.19,.25,.49]}
   const cielo = new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms:{tinte:{value:new T.Vector3(...tintes[pista.hora])}, fase:{value:(pista.estilo%101)/100}},
     depthWrite:false,
     vertexShader:`
     varying vec3 rayo;
@@ -37,13 +37,15 @@ function firmamento(escena) {
     }`,
     fragmentShader:`
     varying vec3 rayo;
+    uniform vec3 tinte;
+    uniform float fase;
     ${ruido}
     void main(){
       vec3 d=normalize(rayo);
       float y=d.y;
       vec3 cielo=mix(vec3(.87,.285,.19),vec3(.095,.145,.38),smoothstep(-.035,.16,y));
       cielo=mix(cielo,vec3(.006,.019,.082),smoothstep(.115,.47,y));
-      vec3 astro=normalize(vec3(.335,.247,-1.));
+      vec3 astro=normalize(vec3(fase*.85-.42,.205+fase*.077,-1.));
       vec3 local=d-astro;
       vec2 p=vec2(dot(local,normalize(cross(astro,vec3(0,1,0)))),local.y);
       float radio=length(p);
@@ -77,7 +79,7 @@ function firmamento(escena) {
         cielo=mix(vec3(.014,.064,.125),vec3(.42,.24,.25),exp(12.*y));
         cielo+=agua*vec3(.04,.12,.17)+vec3(.8,.27,.11)*agua*exp(-abs(d.x-.32)*9.);
       }
-      gl_FragColor=vec4(cielo,1.);
+      gl_FragColor=vec4(cielo*tinte,1.);
       ${salida}
     }`
   }))
@@ -89,15 +91,15 @@ function firmamento(escena) {
 // Textura analítica en coordenadas de la pista. Los reflejos largos se rompen
 // con ruido anisótropo. No se renderiza una segunda escena para obtenerlos.
 function calzada(escena) {
-  const pista = new Lote()
+  const cinta = new Lote()
   const filas = []
   for (let s=-60;s<=META+260;s+=2) {
     filas.push([-6.72,6.72].map(x=>[centro(s)+x,altura(s),-s,{r:x,g:s,b:0}]))
   }
-  pista.anillos(filas,false)
+  cinta.anillos(filas,false)
   const material = new T.ShaderMaterial({
     side:T.DoubleSide, vertexColors:true,
-    uniforms:{ a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
+    uniforms:{meta:{value:META},agua:{value:pista.clima==='Lluvia'?1:.35}, a:{value:new T.Vector3()}, b:{value:new T.Vector3()} },
     vertexShader:`
       varying vec2 uvPista;
       varying float dist;
@@ -110,6 +112,7 @@ function calzada(escena) {
       varying vec2 uvPista;
       varying float dist;
       uniform vec3 a,b;
+      uniform float meta,agua;
       ${ruido}
       float linea(float x,float w){
         float aa=max(.002,fwidth(x)*.68);
@@ -127,12 +130,13 @@ function calzada(escena) {
       }
       void main(){
         float x=abs(uvPista.x),s=uvPista.y;
-        float interior=smoothstep(532.,555.,s)*(1.-smoothstep(762.,788.,s));
+        float tramo=mod(s+${(pista.estilo%3)*40}.0,${960+(pista.estilo%4)*120}.0);
+        float interior=smoothstep(532.,555.,tramo)*(1.-smoothstep(762.,788.,tramo));
         float veta=noise2(uvPista*vec2(3.,16.))*.45+noise2(uvPista*vec2(1.,2.))*.55;
         float grano=(hash(floor(uvPista*145.))-.5)*(1.-smoothstep(3.,24.,dist));
         vec3 base=vec3(.028,.048,.083)*(.53+veta+grano*.53);
         float destello=pow(max(0.,1.-abs(uvPista.x-1.6)/4.3),3.);
-        base+=mix(vec3(.31,.095,.044),vec3(.015,.149,.246),interior)*destello*veta*smoothstep(3.,38.,dist);
+        base+=mix(vec3(.31,.095,.044),vec3(.015,.149,.246),interior)*destello*(.6+agua)*veta*smoothstep(3.,38.,dist);
         base+=vec3(.009,.17,.22)*veta*exp(-abs(x-5.64)*1.6);
         base+=vec3(.013,.083,.15)*interior*pow(.5+.5*cos(s*.7854),4.)*veta;
         base*=1.-.5*linea(mod(s,12.)-6.,.019)-.46*linea(x-3.52,.012);
@@ -140,14 +144,14 @@ function calzada(escena) {
         base+=vec3(.66,.79,.87)*linea(x-5.16,.061);
         base+=vec3(.09,.87,1.2)*linea(x-5.43,.026);
         base+=vec3(1.25,.25,.031)*linea(x-5.94,.27)*step(.89,mod(s+x,2.6));
-        if(s>1199. && s<1201.) base=mix(vec3(.025),vec3(.92),mod(floor(uvPista.x*2.)+floor(s*2.),2.));
+        if(abs(s-meta)<1.) base=mix(vec3(.025),vec3(.92),mod(floor(uvPista.x*2.)+floor(s*2.),2.));
         base*=contacto(a,vec3(.9,.06,.02))*contacto(b,vec3(.03,.46,.74));
         base=mix(base,vec3(.34,.21,.23),smoothstep(40.,200.,dist));
         gl_FragColor=vec4(base,1.);
         ${salida}
       }`
   })
-  pista.malla(escena,material)
+  cinta.malla(escena,material)
   return [material.uniforms.a.value,material.uniforms.b.value]
 }
 
@@ -161,7 +165,7 @@ function arco(metal,luz,s,tunel,ligero) {
   const lado = Math.floor(s/40)%2 ? 1 : -1
   const contorno = (radio,desfase) => Array.from({length:pasos+1},(_,i) => {
     const t = i*Math.PI/pasos
-    const h = Math.sin(t)*(tunel ? 7.8 : 13.6)*radio
+    const h = Math.sin(t)*(tunel ? 10.4 : 13.6)*radio
     return corte(lado*(Math.cos(t)*8.55*radio + (tunel ? 0 : h*.265)),h-.35,s+desfase+h*.35)
   })
   metal.tubo(contorno(1,0),tunel ? .36 : .53,claro,ligero ? 5 : 8,guia)
@@ -201,7 +205,7 @@ function sector(inicio,estructura,led,ligero) {
       const puntos = [[7.31,.1,0],[7.45,.95,.27],[7.46,1.21,.45]]
       metal.perfil(puntos.map(([x,y,d])=>[...corte(x*l,y,s+d),.105,.18]),azul,6)
       luz.tubo([corte(7.31*l,.79,s+.15),corte(7.34*l,1.21,s+.42)],.069,naranja,5)
-      if(s%24===0 && ambiente(s)==='Bahía') {
+      if(s%24===0 && ambiente(s)===pista.terreno) {
         const ala = [[7.3,0,0],[8.65,3,1],[8.7,4.55,2],[8,5.25,2.5],[6.62,5.44,2.8]]
           .map(([x,h,d])=>corte(l*x,h,s+d))
         metal.tubo(ala,.124,azul,7,guia)
@@ -212,7 +216,7 @@ function sector(inicio,estructura,led,ligero) {
   for(let s=inicio;s<inicio+120;s+=8) {
     if (ambiente(s)==='Galería') arco(metal,luz,s,true,ligero)
     else if (ambiente(s)==='Puente' && s%40===0) arco(metal,luz,s,false,ligero)
-    if(s===META) {
+    if(s===Math.round(META/8)*8) {
       for(let i=-9;i<=9;i++) luz.tubo([corte(i*.64,6,s),corte(i*.64+.32,6,s)],.19,i%2 ? naranja : hielo,6,guia)
     }
   }
@@ -233,7 +237,7 @@ function ciudad(escena,ligero) {
   const torres = new Lote(), ventanas = new Lote()
   const pseudo = i => Math.abs(Math.sin(i*129.59))
   for(let i=1;i<=(ligero ? 80 : 132);i++) {
-    const t = i*2.39996, d = 83+100*pseudo(i)
+    const t = i*2.39996+(pista.estilo%127)/17, d = 83+100*pseudo(i)
     const x = Math.cos(t)*d, z = Math.sin(t)*d
     if(Math.abs(x)<26) continue
     const radio = 1.8+3.4*pseudo(i+3), alto = 3+30*Math.pow(pseudo(i+6),3)
@@ -294,21 +298,37 @@ export function ruta(escena,ligero) {
   escena.add(mar)
   const sombras=calzada(escena)
   const fondo=ciudad(escena,ligero)
+  horizonte(fondo)
+  variantes(escena)
   const estructura=new T.MeshStandardMaterial({vertexColors:true,metalness:.34,roughness:.48,side:T.DoubleSide})
   const led=new T.MeshBasicMaterial({vertexColors:true,color:new T.Color(1.45,1.45,1.45),side:T.DoubleSide})
-  const tramos=[]
-  for(let inicio=-120;inicio<1440;inicio+=120) {
-    const grupo=sector(inicio,estructura,led,ligero)
-    escena.add(grupo)
-    tramos.push({grupo,inicio})
-  }
+  // Ventana acotada. Los sectores lejanos simplifican la sección del arco.
+  // El material se comparte y sólo se libera al cambiar de circuito.
+  const tramos=new Map()
   return (s,motos,orbita)=>{
     mar.position.set(0,-14,-s)
-    // La pared opaca de la galería oculta la ciudad en la parte central.
-    fondo.visible=mar.visible=orbita || s<568 || s>719
-    fondo.position.z=-s*.985
-    for(const {grupo,inicio} of tramos) {
-      grupo.visible=inicio<s+(ligero?170:220) && inicio+120>s-(orbita?190:26)
+    fondo.visible=mar.visible=orbita || ambiente(s-24)!=='Galería' || ambiente(s+75)!=='Galería'
+    fondo.position.z=-s
+    const inicioMin=Math.max(-120,Math.floor((s-(orbita?190:26))/120)*120)
+    const inicioMax=Math.floor((s+(ligero?170:220))/120)*120
+    for(const [inicio,grupo] of tramos) {
+      if(inicio>=inicioMin && inicio<=inicioMax) continue
+      grupo.traverse(m=>m.geometry?.dispose())
+      escena.remove(grupo)
+      tramos.delete(inicio)
+    }
+    for(let inicio=inicioMin;inicio<=inicioMax;inicio+=120) {
+      const baja=ligero || inicio>s+125
+      const previo=tramos.get(inicio)
+      if(previo && previo.userData.baja===baja) continue
+      if(previo) {
+        previo.traverse(m=>m.geometry?.dispose())
+        escena.remove(previo)
+      }
+      const grupo=sector(inicio,estructura,led,baja)
+      grupo.userData.baja=baja
+      tramos.set(inicio,grupo)
+      escena.add(grupo)
     }
     sombras.forEach((v,i)=>{
       const m=motos[i]

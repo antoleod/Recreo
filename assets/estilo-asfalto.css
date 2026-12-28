@@ -110,3 +110,55 @@
   #asfalto #hud { margin-top:53px;padding:3px 10px }
   #asfalto #tacto button { min-height:40px;padding:7px }
 }
+
+/* Selección por región y nombre. El catálogo nunca ocupa la pantalla de carrera. */
+#asfalto #elegir { display:grid;gap:3px;text-align:left;width:100%;margin:16px 0;padding:12px 16px;border-color:#35e6f288 }
+#elegir strong,#tramo b { overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
+#elegir strong { color:#80faff }
+#elegir span { font-size:14px;font-weight:550 }
+#asfalto #atlas { margin:auto;color:#eaf6ff;background:#081328;border:1px solid #517799;width:min(94vw,560px);max-height:92dvh;border-radius:20px;padding:18px;touch-action:pan-y }
+#atlas[open] { display:flex;flex-direction:column;gap:10px }
+#atlas::backdrop { background:#050b19c9 }
+#asfalto #atlas header { display:flex;align-items:center;justify-content:space-between;font-size:22px;padding:0 }
+#asfalto #atlas button { padding:10px 14px;background:#193453;border-radius:10px;box-shadow:none }
+#atlas .regiones { display:flex;gap:6px }
+#atlas .regiones button { flex:1 }
+#asfalto #atlas [aria-pressed=true] { color:#081328;background:#35e6f2 }
+#asfalto #atlas #buscar { width:100%;padding:11px 14px }
+#atlas .lugares { overflow-y:auto;min-height:44px;overscroll-behavior:contain;touch-action:pan-y }
+#asfalto #atlas .lugares button { display:grid;width:100%;gap:3px;text-align:left;margin-bottom:6px;touch-action:pan-y }
+#asfalto #atlas output,#asfalto #atlas span { font:500 14px system-ui;color:#b8d5ea }
+#asfalto #atlas footer { margin:0 }
+#asfalto #tramo { display:grid;position:absolute;top:82px;left:4%;gap:3px;text-shadow:0 2px 6px black;font-size:14px;max-width:40%;background:#081328b8;padding:8px 12px;border-radius:12px }
+#tramo b { color:#83f5ff }
+#tramo.riesgo span { color:#ffca76 }
+#asfalto #turbo { position:absolute;right:4%;top:82px;touch-action:none;font-size:14px;padding:12px;background:#081328cc }
+#asfalto #turbo.listo { background:#ffbe35;color:#081328 }
+#asfalto.impulso .sombra { box-shadow:inset 0 0 54px #35e6f27d }
+#asfalto.corriendo canvas[data-clima="Lluvia"] + .sombra:before,
+#asfalto.corriendo canvas[data-clima="Nieve"] + .sombra:before {
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.29;
+  background:radial-gradient(ellipse 1px 9px at 30% 50%,#d1f6ff, transparent) 0 0 / 121px 109px,
+    radial-gradient(ellipse 1px 10px at 70% 20%,#fff, transparent) 0 0 / 73px 87px;
+  animation:precipitacion .65s linear infinite
+}
+#asfalto.corriendo canvas[data-clima="Nieve"] + .sombra:before {
+  background:radial-gradient(circle 2px at 45% 28%,white,transparent) 0 0 / 61px 71px;
+  animation-duration:2.1s
+}
+@keyframes precipitacion { to { background-position:0 436px,0 348px } }
+@media(prefers-reduced-motion:reduce){ #asfalto .sombra:before { animation:none!important } }
+@media(max-width:760px),(any-pointer:coarse) {
+  #asfalto #turbo { top:auto;bottom:calc(145px + env(safe-area-inset-bottom));right:3% }
+  #asfalto #tramo { top:123px;max-width:90%;font-size:13px }
+  #asfalto #elegir { margin:10px 0 }
+}
+@media(max-height:560px) {
+  #asfalto #inicio { top:55% }
+  #asfalto #elegir { margin:6px 0;gap:0;padding:6px 10px }
+  #asfalto #elegir span { font-size:11px }
+  #asfalto #tramo { top:65px;font-size:11px;padding:5px;max-width:45% }
+  #asfalto #turbo { top:65px;bottom:auto;padding:8px }
+  #asfalto #atlas { gap:5px;padding:9px }
+  #asfalto #atlas button { padding:5px 9px }
+}

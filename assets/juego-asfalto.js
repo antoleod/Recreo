@@ -1,11 +1,13 @@
-import { pendiente, salida, avanzar, interpolar, PASO, META, GAS, FRENO, IZQ, DER, GOLPE_I, GOLPE_D } from './motor-asfalto.js'
+import { seleccionar, pista, distancia, valida } from './circuitos-asfalto.js'
+import { selector } from './selector-asfalto.js'
+import { TURBO, pendiente, salida, avanzar, interpolar, PASO, META, GAS, FRENO, IZQ, DER, GOLPE_I, GOLPE_D } from './motor-asfalto.js'
 import { ambiente } from './ruta-asfalto.js'
 import { paisaje } from './paisaje-asfalto.js'
 import { conectar } from './enlace-asfalto.js'
 
 const REVANCHA = 64
 const teclas = {
-  ArrowUp: GAS, KeyW: GAS, ArrowDown: FRENO, KeyS: FRENO,
+  ShiftLeft: TURBO, ShiftRight: TURBO, ArrowUp: GAS, KeyW: GAS, ArrowDown: FRENO, KeyS: FRENO,
   ArrowLeft: IZQ, KeyA: IZQ, ArrowRight: DER, KeyD: DER, KeyQ: GOLPE_I, KeyE: GOLPE_D
 }
 
@@ -15,9 +17,9 @@ export function iniciar(app) {
     <div class="sombra"></div>
     <nav><a href="./">‹ Recreo</a><button id="sonido" aria-pressed="false">Sonido · OFF</button></nav>
     <section id="inicio">
-      <small><i></i> MAREA 09 &nbsp; / &nbsp; 1,2 KM</small>
+      <small><i></i> MAREA 09 &nbsp; / &nbsp; ATLAS</small>
       <h1>ASFALTO<br><em>SALVAJE</em></h1>
-      <p>Corre solo o reta a otro piloto por WiFi.</p>
+      <button id="elegir"><strong></strong><span></span></button>
       <div id="opciones">
         <button id="solo">Jugar solo <b>➜</b></button>
         <button id="crear">Crear sala</button>
@@ -26,7 +28,7 @@ export function iniciar(app) {
       <div id="espera" hidden><strong></strong><button id="cancelar">Cancelar</button></div>
       <p id="aviso" role="status"></p>
       <button id="ver">⟳ &nbsp; Escaparate 3D</button>
-      <footer>WASD o flechas · Q / E para golpear a cada lado</footer>
+      <footer>WASD / flechas · Q / E golpe · Mayús turbo</footer>
     </section>
     <section id="orbita" hidden>
       <div class="orb-bar">
@@ -45,19 +47,35 @@ export function iniciar(app) {
     </section>
     <section id="pista" hidden>
       <div id="hud"><strong></strong><div>Estabilidad <meter min="0" max="100"></meter></div><span></span></div>
+      <div id="tramo"><b></b><span></span></div>
+      <button id="turbo" data-m="128">Pulso 0</button>
       <div id="cuenta"></div>
       <div id="tacto">
         <div><button data-m="16">Q · Golpe</button><button data-m="4">◀︎</button><button data-m="8">▶︎</button></div>
         <div><button data-m="32">Golpe · E</button><button data-m="2">Freno</button><button data-m="1">Gas</button></div>
       </div>
     </section>
-    <section id="fin" hidden><small>META &nbsp; / &nbsp; 1,2 KM</small><h2></h2><p></p>
+    <section id="fin" hidden><small></small><h2></h2><p></p>
       <button id="otra">Revancha</button><button id="salir">Menú</button>
     </section>
   </main>`
   const raiz = app.querySelector('#asfalto')
   const $ = selector => raiz.querySelector(selector)
   const dibujar = paisaje($('canvas'))
+  function rotular() {
+    const nombre=pista.f.nombre+' · '+pista.f.codigo
+    $('#elegir strong').textContent=nombre+'  ▾'
+    $('#elegir span').textContent=[distancia(META),pista.terreno,pista.hora,pista.clima].join(' · ')
+    $('#km').max=META
+    $('#tramo b').textContent=nombre
+    $('#fin small').textContent=nombre+' / '+distancia(META)
+  }
+  rotular()
+  selector(raiz,f=>{
+    seleccionar(f)
+    rotular()
+    dibujar(null,0)
+  })
   // El escaparate no crea una partida ni escribe en la simulación.
   const canvas = $('canvas')
   let vistaLibre = null, puntero = null
@@ -132,7 +150,7 @@ export function iniciar(app) {
   }
   function presionar(id, valor) {
     pulsados.set(id, valor)
-    pendientes |= valor & (GOLPE_I | GOLPE_D)
+    pendientes |= valor & (GOLPE_I | GOLPE_D | TURBO)
   }
   function control() {
     let valor = pendientes
@@ -164,18 +182,19 @@ export function iniciar(app) {
     vistaLibre = null
     $('#orbita').hidden = true
     $('nav').hidden = false
-    raiz.classList.remove('libre','tocado')
+    raiz.classList.remove('libre','tocado','impulso')
     solicitud++
     red?.cerrar()
     red = estado = anterior = null
     listo = false
     yo = remoto = 0
     limpiar()
+    $('#elegir').disabled = false
     $('#ver').hidden = $('#inicio').hidden = $('#opciones').hidden = false
     $('#espera').hidden = $('#pista').hidden = $('#fin').hidden = true
     $('#aviso').textContent = error
     $('#espera strong').textContent = ''
-    raiz.classList.remove('corriendo')
+    raiz.classList.remove("corriendo","impulso","tocado")
     dibujar(null, 0)
   }
   function empezar(s) {
@@ -202,11 +221,16 @@ export function iniciar(app) {
     if (!yo) {
       // El anfitrión nunca acepta posiciones, tiempos o daño del invitado.
       if (datos?.ronda === estado?.ronda && Number.isInteger(datos.input))
-        remoto = datos.input & 127
+        remoto = datos.input & 255
       return
     }
     if (!Array.isArray(datos?.motos) || datos.motos.length !== 2) return
-    if (!estado || datos.ronda !== estado.ronda) empezar(datos)
+    if (!estado || datos.ronda !== estado.ronda) {
+      if (!valida(datos.circuito)) return menu('Versión de circuito incompatible. Recargad los dos dispositivos.')
+      seleccionar(datos.circuito)
+      rotular()
+      empezar(datos)
+    }
     else {
       anterior = estado
       estado = datos
@@ -216,6 +240,7 @@ export function iniciar(app) {
   async function sala(codigo) {
     const id = ++solicitud
     yo = codigo ? 1 : 0
+    $('#elegir').disabled = true
     $('#ver').hidden = true
     $('#opciones').hidden = true
     $('#espera').hidden = false
@@ -279,11 +304,23 @@ export function iniciar(app) {
     const m = vista.motos[yo]
     dibujar(vista, yo)
     if (estado.ganador >= 0) return resultado()
+    const proxima=pista.rampas.find(r=>r.inicio>=m.s)
+    const desvio=pista.atajos.find(a=>a.inicio>=m.s)
+    const evento=!proxima || desvio?.inicio<proxima.inicio ? desvio : proxima
+    const lado=evento?.x>0?'derecha':evento?.x<0?'izquierda':'centro'
+    const cerca=evento && evento.inicio-m.s<155
+    const guia=cerca ? (evento===desvio?'Atajo ':'Rampa ')+lado+' · '+Math.ceil(evento.inicio-m.s)+' m' : ambiente(m.s)
+    $('#tramo span').textContent=m.vuelo?'En vuelo · alinea la moto':m.duracion?m.aviso:
+      m.limpio?'Vía rápida · esquiva el rojo':guia
+    $('#tramo').classList.toggle('riesgo',!!cerca || m.vuelo || m.limpio)
+    $('#turbo').textContent=m.turbo?'¡Turbo!':(m.pulso>=30?'Turbo ':'Pulso ')+m.pulso
+    $('#turbo').classList.toggle('listo',m.pulso>=30)
+    raiz.classList.toggle('impulso',m.turbo>0)
     $('#hud strong').textContent = Math.round(m.v * 3.6) + ' km/h'
     $('meter').value = m.estabilidad
     $('#hud span').textContent = Math.ceil(META - m.s) + ' m'
     $('#cuenta').textContent = estado.tiempo < 0 ? Math.ceil(-estado.tiempo)
-      : m.caida ? 'Caída · ' + Math.ceil(m.caida) : m.impacto ? '−25' : estado.tiempo < .65 ? '¡YA!' : ''
+      : m.caida ? 'Caída · ' + Math.ceil(m.caida) : m.impacto ? "−" + m.dano : estado.tiempo < .65 ? '¡YA!' : ''
     raiz.classList.toggle('tocado', m.impacto > 0)
   }
   menu()

@@ -1,17 +1,18 @@
 // Coordenadas de pista en metros. Sólo el anfitrión avanza el reloj.
-export const META = 1200
+import { elevacionVia, pista, META, centro, pendiente } from './circuitos-asfalto.js'
+export { META, centro, pendiente }
+export const TURBO = 128
 export const PASO = 1 / 60
 export const GAS = 1, FRENO = 2, IZQ = 4, DER = 8, GOLPE_I = 16, GOLPE_D = 32
-export const centro = s => 9 * Math.sin(s / 52) - 4 * Math.sin(s / 29)
-export const pendiente = s => centro(s + .5) - centro(s - .5)
 const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
 
 export function salida(numero, ronda = 1) {
   const motos = Array.from({ length: numero }, (_, i) => ({
     x: numero === 1 ? 0 : i ? 1 : -1, s: 0, v: 0, giro: 0,
-    estabilidad: 100, caida: 0, golpe: 0, lado: 0, impacto: 0
+    pulso: 0, turbo: 0, z: 0, vz: 0, vuelo: false, salto: false, rampa: -1,
+    aviso: '', duracion: 0, desvio: -1, limpio: false, estabilidad: 100, caida: 0, golpe: 0, lado: 0, impacto: 0
   }))
-  return { motos, ronda, tiempo: -3, ganador: -1 }
+  return { circuito: pista.f, motos, ronda, tiempo: -3, ganador: -1 }
 }
 
 // Sector de 100° centrado en el lateral elegido, relativo al rumbo del piloto.
@@ -20,10 +21,91 @@ export function alcanza(a, b, lado) {
   const distancia = Math.hypot(dx, ds)
   const rumbo = a.giro * .23
   const lateral = lado * (dx * Math.cos(rumbo) - ds * Math.sin(rumbo))
-  return distancia > 0 && distancia <= 2.85 && lateral >= distancia * Math.cos(50 * Math.PI / 180)
+  return Math.abs(a.z-b.z)<1.15 && distancia > 0 && distancia <= 2.85 && lateral >= distancia * Math.cos(50 * Math.PI / 180)
+}
+
+function premio(m, puntos, aviso) {
+  m.pulso = limitar(m.pulso+puntos,0,100)
+  m.aviso = aviso
+  m.duracion = 1.15
+}
+
+function perder(m,puntos) {
+  m.estabilidad = Math.max(0,m.estabilidad-puntos)
+  m.dano = puntos
+  m.impacto = .22
+  if (m.estabilidad) return
+  m.caida = 2
+  m.v = m.giro = m.z = m.vz = m.turbo = 0
+  m.vuelo = m.limpio = false
+  m.rampa = m.desvio = -1
+  m.duracion = 0
+}
+
+// Estados de contacto, vuelo y aterrizaje. z representa altura sobre el
+// pavimento local. Las puertas se cruzan por intervalo para evitar saltos de tick.
+function acrobacias(m,antes) {
+  const cruza = s => antes<s && m.s>=s
+  if (m.vuelo) {
+    m.vz -= 19*PASO
+    m.z += m.vz*PASO
+    if (m.z<=0) {
+      m.vuelo = false
+      m.vz = m.z = 0
+      if (m.salto && Math.abs(m.giro)<.22 && Math.abs(m.x)<4.8)
+        premio(m,25,'Aterrizaje perfecto +25')
+      else if (Math.abs(m.giro)>.63 || Math.abs(m.x)>5.2) {
+        premio(m,0,'Mal aterrizaje −20')
+        perder(m,20)
+      }
+    }
+    return
+  }
+  for (const [i,r] of pista.rampas.entries()) {
+    if (cruza(r.inicio) && Math.abs(m.x-r.x)<=r.ancho) m.rampa=i
+    if (m.rampa!==i) continue
+    m.z = r.alto*Math.min(1,(m.s-r.inicio)/(r.fin-r.inicio))
+    if (cruza(r.fin) || Math.abs(m.x-r.x)>r.ancho) {
+      m.rampa=-1
+      m.vuelo=true
+      m.vz = cruza(r.fin) ? m.v*.14 : 0
+      m.salto=m.vz>3
+      if (m.salto) premio(m,20,'Salto +20')
+    }
+    return
+  }
+  for (const [i,a] of pista.atajos.entries()) {
+    if (cruza(a.inicio) && Math.abs(m.x-a.x)<a.ancho) {
+      m.desvio=i
+      m.limpio=true
+    }
+    if (m.desvio!==i) continue
+    m.z=elevacionVia(a,m.s)
+    // El pretil de la bifurcación impide saltar lateralmente al vacío.
+    if (Math.abs(m.x-a.x)>a.ancho) {
+      m.x=limitar(m.x,a.x-a.ancho,a.x+a.ancho)
+      if (m.limpio) m.v*=.84
+      m.limpio=false
+    }
+    for (const o of a.obstaculos) {
+      if (cruza(o.s) && Math.abs(m.x-o.x)<.61) {
+        m.limpio=false
+        m.v*=.61
+        premio(m,0,'Baliza −15')
+        perder(m,15)
+      }
+    }
+    if (cruza(a.fin)) {
+      if (m.limpio) premio(m,35,'Atajo limpio +35')
+      m.limpio=false
+      m.desvio=-1
+    }
+  }
 }
 
 function mover(m, teclas) {
+  m.duracion = Math.max(0,m.duracion-PASO)
+  m.turbo = Math.max(0,m.turbo-PASO)
   m.golpe = Math.max(0, m.golpe - PASO)
   m.impacto = Math.max(0, m.impacto - PASO)
   if (m.caida > 0) {
@@ -36,13 +118,20 @@ function mover(m, teclas) {
   }
   const giro = Number(!!(teclas & DER)) - Number(!!(teclas & IZQ))
   m.giro += (giro - m.giro) * .19
-  const aceleracion = teclas & FRENO ? -27 : teclas & GAS ? 12 : -5
-  m.v = limitar(m.v + aceleracion * PASO, 0, Math.abs(m.x) > 5.2 ? 31 : 69)
+  if ((teclas & TURBO) && !m.turbo && m.pulso>=30 && !m.vuelo) {
+    m.pulso-=30
+    m.turbo=1.55
+  }
+  const rapido = m.desvio>=0 && m.limpio
+  const tope = Math.abs(m.x)>5.2 ? 31 : m.turbo ? 92 : rapido ? 84 : 69
+  const aceleracion = teclas & FRENO ? -27 : m.turbo ? 34 : teclas & GAS ? (rapido?24:12) : -5
+  m.v = limitar(m.v + aceleracion * PASO, 0, tope)
   const avance = m.v * PASO
   // La dirección asistida sigue parte de la curva. El piloto corrige el resto.
-  m.x = limitar(m.x + m.giro * Math.min(11 * PASO, avance * .65)
+  m.x = limitar(m.x + m.giro * (m.vuelo ? .48 : 1) * Math.min(11 * PASO, avance * .65)
     - .32 * (centro(m.s + avance) - centro(m.s)), -6, 6)
   m.s += avance
+  acrobacias(m,m.s-avance)
 }
 
 export function avanzar(estado, mandos) {
@@ -53,7 +142,7 @@ export function avanzar(estado, mandos) {
   const antes = motos.map(m => m.s)
   motos.forEach((m, i) => mover(m, mandos[i]))
   const [a, b] = motos
-  if (b && !a.caida && !b.caida && Math.abs(a.s - b.s) < 1.8 && Math.abs(a.x - b.x) < .95) {
+  if (b && !a.caida && !b.caida && Math.abs(a.z-b.z)<1 && Math.abs(a.s - b.s) < 1.8 && Math.abs(a.x - b.x) < .95) {
     const medio = limitar((a.x + b.x) / 2, -5.5, 5.5)
     const mitad = a.x <= b.x ? -.48 : .48
     a.x = medio + mitad
@@ -71,12 +160,8 @@ export function avanzar(estado, mandos) {
     if (otro && !otro.caida && alcanza(m, otro, lado)) victimas.push(otro)
   })
   for (const m of victimas) {
-    m.estabilidad -= 25
-    m.impacto = .22
-    if (!m.estabilidad) {
-      m.caida = 2
-      m.v = m.giro = 0
-    }
+    perder(m,25)
+    if (m.caida) premio(motos[1-motos.indexOf(m)],35,'Derribo +35')
   }
 
   // Fracción del paso al cruzar la meta. El valor 2 representa empate exacto.
@@ -90,7 +175,7 @@ export function interpolar(a, b, t) {
   if (!a || a.ronda !== b.ronda || b.ganador >= 0) return b
   const motos = b.motos.map((m, i) => {
     const copia = { ...m }
-    for (const k of ['x', 's', 'v', 'giro'])
+    for (const k of ['x', 's', 'v', 'giro', 'z', 'vz'])
       copia[k] = a.motos[i][k] + (m[k] - a.motos[i][k]) * limitar(t, 0, 1)
     return copia
   })
