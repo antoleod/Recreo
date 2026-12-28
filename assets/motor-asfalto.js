@@ -10,7 +10,7 @@ const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
 export function salida(numero, ronda = 1) {
   const motos = Array.from({ length: numero }, (_, i) => ({
     x: numero === 1 ? 0 : i ? 1 : -1, s: 0, v: 0, giro: 0,
-    muro: 0, contacto: 0, accidente: false, frenando: false,
+    desfase: 0, esperando: false, muro: 0, contacto: 0, accidente: false, frenando: false,
     pasos: [], pulso: 0, turbo: 0, z: 0, vz: 0, vuelo: false, salto: false, rampa: -1,
     aviso: '', duracion: 0, desvio: -1, limpio: false, estabilidad: 100, caida: 0, golpe: 0, lado: 0, impacto: 0
   }))
@@ -39,7 +39,7 @@ function perder(m,puntos) {
   if (m.estabilidad) return
   m.caida = 2
   m.muro = m.contacto = 0
-  m.v = m.giro = m.z = m.vz = m.turbo = 0
+  m.desfase = m.v = m.giro = m.z = m.vz = m.turbo = 0
   m.vuelo = m.limpio = false
   m.rampa = m.desvio = -1
   m.duracion = 0
@@ -116,7 +116,10 @@ function mover(m, teclas) {
     if (m.caida < 1e-8) {
       m.caida = 0
       m.estabilidad = 100
-      if(m.accidente) m.x=0
+      if(m.accidente) {
+        m.x=0
+        m.esperando=true
+      }
       m.accidente=false
     }
     return
@@ -125,6 +128,11 @@ function mover(m, teclas) {
   // la máscara de botones. El anfitrión limita también la entrada remota.
   const analogico=limitar(((teclas<<16)>>24)/127,-1,1)
   const giro = teclas & (IZQ|DER) ? Number(!!(teclas & DER)) - Number(!!(teclas & IZQ)) : analogico
+  // El gas asistido no debe reiniciar la carrera tras un choque sin piloto.
+  if(m.esperando) {
+    if(Math.abs(giro)<.08 && !(teclas & FONDO)) return
+    m.esperando=false
+  }
   m.giro += (giro - m.giro) * .19
   if (!m.muro && (teclas & TURBO) && !m.turbo && m.pulso>=30 && !m.vuelo) {
     m.pulso-=30
@@ -140,16 +148,20 @@ function mover(m, teclas) {
   const limite=Math.max(tope,m.v-(m.muro?46:arcen?29:19)*PASO)
   m.v = limitar(m.v + aceleracion * PASO, 0, limite)
   const avance = m.v * PASO
-  // La inercia empuja al exterior según cambia el rumbo. La asistencia
-  // inicial permite aprender el primer salto sin corregir la dirección.
-  const delta=pendiente(m.s+avance)-pendiente(m.s)
-  const inercia=delta*3.25*(m.v/69)**2*limitar((m.s-pista.rampas[0].fin-85)/65,0,1)
-  m.x = limitar(m.x + m.giro * (m.vuelo ? .48 : 1) * Math.min(11 * PASO, avance * .65)
-    - inercia, .6-pista.ancho, pista.ancho-.6)
-  m.s += avance
-  // El arcén no debe bloquear el acelerador al soltar la dirección.
-  if(!m.vuelo && Math.abs(m.giro)<.04 && Math.abs(m.x)>pista.ancho-1.1)
-    m.x-=Math.sign(m.x)*Math.min(3.2*PASO,avance*.4)
+  // Rumbo de la moto relativo a la tangente local. Sin mando, el cambio
+  // de rumbo de la vía se acumula hacia el exterior, incluso en la salida.
+  // Limitamos el deslizamiento a 6.8 m/s para que el giro (11 m/s) pueda
+  // corregirlo. Frenar da más tiempo y reduce la deriva lateral.
+  const curva=pendiente(m.s+avance)-pendiente(m.s)
+  const maximo=Math.atan(6.8/Math.max(32,m.v))
+  const desfase=limitar((m.desfase ?? 0)-curva,-maximo,maximo)
+  const mando=m.giro*(m.vuelo ? .48 : 1)
+  // El pretil absorbe el movimiento exterior. Para despegarse hay que
+  // girar hacia el interior, sin rebotes ni correcciones automáticas.
+  m.desfase=m.muro ? 0 : desfase*(1-Math.abs(mando)*.15)
+  const lateral=mando*Math.min(11*PASO,avance*.65)+avance*Math.tan(m.desfase)
+  m.x=limitar(m.x+lateral,.6-pista.ancho,pista.ancho-.6)
+  m.s+=avance
   acrobacias(m,m.s-avance)
 }
 
@@ -169,6 +181,7 @@ function rozamiento(m) {
     m.contacto=0
     m.turbo=0
   }
+  m.desfase=0
   m.muro=lado
   if(++m.contacto>=LIMITE_MURO) {
     m.accidente=true
@@ -226,7 +239,7 @@ export function interpolar(a, b, t) {
   const motos = b.motos.map((m, i) => {
     if(a.motos[i].caida && !m.caida) return m
     const copia = { ...m }
-    for (const k of ['x', 's', 'v', 'giro', 'z', 'vz'])
+    for (const k of ['x', 's', 'v', 'giro', 'desfase', 'z', 'vz'])
       copia[k] = a.motos[i][k] + (m[k] - a.motos[i][k]) * limitar(t, 0, 1)
     return copia
   })

@@ -156,13 +156,11 @@ export function paisaje(canvas) {
       const m=motos[i]
       p.raiz.visible=!!m && Math.abs(m.s-s)<145
       if(!p.raiz.visible) return
-      // Anticipar el viraje con el cuerpo aunque el piloto no pulse flechas.
-      const curva=pendiente(m.s+14)-pendiente(m.s-8)
-      const apoyo=m.vuelo ? 0 : curva*Math.min(1,(m.v||0)/52)
-      p.pose(estado ? {...m,giro:Math.max(-1,Math.min(1,m.giro+apoyo))} : null,estado?.tiempo??0)
+      // Sólo el piloto inclina la moto. La cámara sigue mostrando la curva.
+      p.pose(estado ? m : null,estado?.tiempo??0)
       p.raiz.position.set(...punto(m.x,.013+(m.z||0),m.s))
       p.raiz.rotation.order='YXZ'
-      p.raiz.rotation.y=-pendiente(m.s)-(m.giro||0)*(m.muro?.025:.20)
+      p.raiz.rotation.y=-pendiente(m.s)-(m.desfase||0)-(m.giro||0)*(m.muro?.025:.20)
       p.raiz.rotation.x=Math.atan(cuesta(m.s))+(m.vuelo ? m.vz*.02 : m.rampa>=0 ? .119 : 0)
       if (!estado && !orbita) p.raiz.rotation.y=-.91-pendiente(s)
     })

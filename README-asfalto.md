@@ -62,3 +62,9 @@ Con Pages configurado sobre la raíz de gh-pages, tras el despliegue la URL ser�
 - Con el dispositivo fijo y luz frontal, pulsa **Activar cámara frontal**, concede permiso, centra los ojos y la nariz en el marco y pulsa **Calibrar cámara**. Comprueba las dos direcciones y pulsa **Listo**. Desplaza la cabeza lateralmente sin girar el dispositivo. Para sujetarlo como volante usa **Activar giro** con la cámara apagada.
 - La cámara experimental requiere HTTPS o localhost. Busca un patrón de contraste en la zona central. Con poca luz, cambios de postura o rotación de pantalla puede perderlo. Si falla, pulsa **Cámara · apagar** y usa las flechas. No se guarda ni transmite audio o vídeo. La cámara se apaga al ocultar la página, volver al menú o terminar la carrera.
 - El navegador guarda una carrera individual durante la marcha cada cuatro segundos de simulación, al pausar y al salir. Vuelve al mismo circuito, pulsa **Jugar solo**, elige **Continuar** y quita la pausa. Iniciar una nueva carrera individual reemplaza la copia. Borrar los datos del sitio elimina la copia, los ajustes y los récords. No hay sincronización entre dispositivos ni recuperación de salas.
+
+## Atlas 07 · Dirección manual
+
+El gas automático acelera, pero tienes que trazar cada curva desde la salida. Si te vas al exterior, gira en el sentido de la flecha de corrección. La moto ya no se separa sola del muro. Tras 20 segundos de roce continuo en movimiento y 2 segundos de caída, reapareces en el centro en reposo. Gira o pulsa A fondo para reanudar. En modo manual mantén Gas. Recargad ambos dispositivos antes de abrir una sala.
+
+Para comprobar el control, la recuperación y el recorrido con Node 22.12 o posterior, ejecuta `node pruebas/direccion-asfalto.mjs` desde la raíz.

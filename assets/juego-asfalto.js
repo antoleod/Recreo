@@ -20,7 +20,7 @@ export function iniciar(app) {
     <div class="sombra"></div>
     <nav><a href="./">‹ Recreo</a><button id="centrar" hidden aria-label="Centrar dirección"><span><i></i></span>Centrar</button><button id="sonido" aria-pressed="false">Sonido · OFF</button></nav>
     <section id="inicio">
-      <small><i></i> ATLAS 06 &nbsp; / &nbsp; <span id="marca"></span></small>
+      <small><i></i> ATLAS 07 &nbsp; / &nbsp; <span id="marca"></span></small>
       <h1>ASFALTO<br><em>SALVAJE</em></h1>
       <button id="elegir"><strong></strong><span></span>
         <svg id="croquis" aria-label="Primeras curvas" viewBox="0 0 112 32">
@@ -354,6 +354,8 @@ export function iniciar(app) {
     dibujar(null, 0)
   }
   function empezar(s) {
+    // Las partidas locales de Atlas 06 no tenían rumbo relativo.
+    for(const moto of s.motos) moto.desfase ??= 0
     limpiar()
     listo = false
     remoto = acumulado = ultimaRed = 0
@@ -554,7 +556,7 @@ export function iniciar(app) {
     const lado=evento?.x>0?'derecha':evento?.x<0?'izquierda':'centro'
     const cerca=evento && evento.inicio-m.s<155
     const guia=cerca ? (evento===desvio?'Atajo ':'Rampa ')+lado+' · '+Math.ceil(evento.inicio-m.s)+' m' : ambiente(m.s)
-    $('#tramo span').textContent=m.accidente?'Reapareces en el centro':m.muro?'Muro · frenado':m.vuelo?'En vuelo · alinea la moto':m.duracion?m.aviso:
+    $('#tramo span').textContent=m.esperando?'Gira para arrancar':m.accidente?'Reapareces en el centro':m.muro?'Muro · frenado':m.vuelo?'En vuelo · alinea la moto':m.duracion?m.aviso:
       m.limpio?'Vía rápida · esquiva el rojo':Math.abs(m.x)>pista.ancho-.88?'Arcén · vuelve al centro':guia
     $('#tramo').classList.toggle('riesgo',!!m.muro || !!cerca || m.vuelo || m.limpio)
     raiz.classList.toggle('optica',optica.activa())
@@ -565,7 +567,7 @@ export function iniciar(app) {
     $('#hud meter').value = m.estabilidad
     $('#hud span').textContent = Math.ceil(META - m.s) + ' m'
     $('#cuenta').textContent = estado.tiempo < 0 ? Math.ceil(-estado.tiempo)
-      : m.caida ? (m.accidente?'Choque · ':'Caída · ') + Math.ceil(m.caida) : m.impacto ? "−" + m.dano : estado.tiempo < .65 ? '¡YA!' : !automatico && m.v===0 ? 'Gas ↑' : ''
+      : m.esperando ? '← Gira →' : m.caida ? (m.accidente?'Choque · ':'Caída · ') + Math.ceil(m.caida) : m.impacto ? "−" + m.dano : estado.tiempo < .65 ? '¡YA!' : !automatico && m.v===0 ? 'Gas ↑' : ''
     raiz.classList.toggle('tocado', m.impacto > 0)
   }
   menu()
