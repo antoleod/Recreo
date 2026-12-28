@@ -1,3 +1,4 @@
+import { taller, decidir, circulacion, rejilla, posicion } from './liga-asfalto.js'
 // Coordenadas de pista en metros. Sólo el anfitrión avanza el reloj.
 import { elevacionVia, pista, META, centro, pendiente } from './circuitos-asfalto.js'
 export { META, centro, pendiente }
@@ -17,6 +18,22 @@ export function salida(numero, ronda = 1) {
   return { circuito: pista.f, motos, ronda, tiempo: -3, ganador: -1 }
 }
 
+export function evento(modo,modelos,mejoras={},ronda=1) {
+  const e=salida(rejilla(modo)?9:modelos.length,ronda)
+  Object.assign(e,{modo,nivel:1,captura:0,eliminacion:12})
+  e.motos.forEach((m,i)=>{
+    const robot=i>=modelos.length
+    if(robot) {
+      m.ia=i-1
+      m.s=4+Math.floor((i-1)/2)*5
+      m.x=(i%2?-1:1)*2
+    } else if(modelos.length>2) m.x=(i-(modelos.length-1)/2)*2
+    Object.assign(m,{modelo:robot?i:modelos[i],bajas:0,combo:0,riesgos:0,danos:0,
+      mejoras:!robot && modelos.length===1 && modo!=='reloj'?mejoras:{}})
+  })
+  return e
+}
+
 // Sector de 100° centrado en el lateral elegido, relativo al rumbo del piloto.
 export function alcanza(a, b, lado) {
   const dx = b.x - a.x, ds = b.s - a.s
@@ -27,12 +44,22 @@ export function alcanza(a, b, lado) {
 }
 
 function premio(m, puntos, aviso) {
+  if(puntos && m.combo!=null) {
+    m.combo=m.duracion>0?Math.min(5,m.combo+1):1
+    puntos=Math.round(puntos*(1+.1*(m.combo-1)))
+    if(m.combo>1) aviso+=' ×'+m.combo
+  }
   m.pulso = limitar(m.pulso+puntos,0,100)
   m.aviso = aviso
   m.duracion = 1.15
 }
 
 function perder(m,puntos) {
+  if(m.modelo!=null) {
+    if(!m.accidente) puntos=Math.round(puntos*taller[m.modelo][5]*(1-.05*(m.mejoras?.blindaje||0)))
+    m.danos+=puntos
+    m.combo=0
+  }
   m.estabilidad = Math.max(0,m.estabilidad-puntos)
   m.dano = puntos
   m.impacto = .22
@@ -138,12 +165,15 @@ function mover(m, teclas) {
     m.pulso-=30
     m.turbo=1.55
   }
+  const [, ,punta,motor,direccion]=taller[m.modelo??0]
+  const ajuste=m.mejoras||{}
+  const maxima=punta+(ajuste.motor||0)-(ajuste.desgaste||0)
   const rapido = m.desvio>=0 && m.limpio
   const arcen=Math.abs(m.x)>pista.ancho-.88
   m.frenando=!!(teclas & FRENO)
   const aFondo=(teclas & FONDO) && (teclas & GAS)
-  const tope=m.muro ? 9 : arcen ? 33 : m.turbo ? 92 : rapido ? 84 : aFondo ? 75 : 69
-  const aceleracion = teclas & FRENO ? -27 : m.turbo ? 34 : teclas & GAS ? (rapido?24:aFondo?19:14) : -6
+  const tope=m.muro ? 9 : arcen ? 33 : m.turbo ? 92 : rapido ? 84 : aFondo ? maxima+6 : maxima
+  const aceleracion = teclas & FRENO ? -27-3*(ajuste.frenos||0) : m.turbo ? 34 : teclas & GAS ? (rapido?24:motor+(aFondo?5:0)) : -6
   // Salir de la calzada o terminar el turbo desacelera de forma progresiva.
   const limite=Math.max(tope,m.v-(m.muro?46:arcen?29:19)*PASO)
   m.v = limitar(m.v + aceleracion * PASO, 0, limite)
@@ -155,7 +185,20 @@ function mover(m, teclas) {
   const curva=pendiente(m.s+avance)-pendiente(m.s)
   const maximo=Math.atan(6.8/Math.max(32,m.v))
   const desfase=limitar((m.desfase ?? 0)-curva,-maximo,maximo)
-  const mando=m.giro*(m.vuelo ? .48 : 1)
+  const agarre=pista.clima==='Nieve'?.88:pista.clima==='Lluvia'?.94:1
+  const mando=m.giro*(m.vuelo ? .48 : agarre*direccion*(1+.035*(ajuste.goma||0)))
+  if(m.modelo!=null) {
+    const previa=m.truco
+    m.truco=m.vuelo ? 'Salto' : m.muro ? '' :
+      m.frenando && m.v>24 ? Math.abs(m.giro)>.54?'Derrape':'Invertido' :
+      aFondo && m.v>12 && m.v<42 && !m.turbo ? 'Caballito' : ''
+    m.sostenido=m.truco===previa ? (m.sostenido||0)+1 : 0
+    if(m.sostenido===32 && m.truco && !m.vuelo && m.ia==null && !m.recarga) {
+      premio(m,8,m.truco+' +8')
+      m.recarga=180
+    }
+    if(m.recarga) m.recarga--
+  }
   // El pretil absorbe el movimiento exterior. Para despegarse hay que
   // girar hacia el interior, sin rebotes ni correcciones automáticas.
   m.desfase=m.muro ? 0 : desfase*(1-Math.abs(mando)*.15)
@@ -189,48 +232,120 @@ function rozamiento(m) {
   }
 }
 
+function trafico(e,m,antes) {
+  if(!e.modo || m.caida || m.esperando || m.fuera || m.desvio>=0) return
+  if(m.inmune) m.inmune--
+  let estela=false
+  for(const c of circulacion(e,m.s)) {
+    const dx=Math.abs(m.x-c.x), d=c.s-m.s
+    if(m.z>c.alto) continue
+    if(dx<1.38 && Math.abs(d)<c.largo+.79 && !m.inmune) {
+      const fuerza=Math.abs(m.v-c.v)
+      m.v*=.34
+      m.inmune=90
+      m.turbo=0
+      m.x=limitar(m.x+(m.x<c.x?-1:1)*.84,.6-pista.ancho,pista.ancho-.6)
+      perder(m,Math.min(140,Math.round(18+fuerza*1.25)))
+      premio(m,0,'Impacto −'+m.dano)
+      if(m.caida) m.accidente=true
+      break
+    }
+    if(d>4 && d<15 && dx<1.1 && c.v>0) estela=true
+    if(antes<c.s-c.v*PASO && d<=0 && dx>=1.38 && dx<2.35 && !m.inmune) {
+      m.riesgos++
+      premio(m,15,'Al límite +15')
+    }
+  }
+  m.rebufo=estela?(m.rebufo||0)+1:0
+  if(m.rebufo && m.rebufo%24===0) premio(m,4,'Rebufo +4')
+}
+
+function reglas(e) {
+  const m=e.motos[0]
+  const activos=e.motos.filter(o=>!o.fuera)
+  if(e.modo==='elimina' && e.tiempo>=e.eliminacion) {
+    const ultimo=activos.sort((a,b)=>a.s-b.s).at(-1)
+    ultimo.fuera=true
+    e.eliminacion+=12
+    if(ultimo===m || activos.length===2) {
+      e.ganador=e.motos.indexOf(activos[0])
+      e.final=ultimo===m?'Eliminado':'Victoria'
+      e.puesto=ultimo===m?activos.length:1
+    }
+  }
+  if(e.modo==='fuga') {
+    e.nivel=Math.min(5,1+Math.floor(5*m.s/META))
+    const cerca=circulacion(e,m.s).some(c=>c.tipo>=4 && Math.abs(c.s-m.s)<16)
+    e.captura=limitar(e.captura+(cerca && m.v<14?PASO:-PASO*.6),0,5)
+    if(e.captura>=5) e.final='Detenido'
+  }
+  if(['vida','trafico'].includes(e.modo) && m.caida) e.final='Fin de ruta'
+  if(e.modo==='arena' && m.bajas>=3) e.final='Victoria'
+  if(e.final && e.ganador<0) e.ganador=e.final==='Victoria'?0:1
+}
+
 export function avanzar(estado, mandos) {
   if (estado.ganador >= 0) return
   estado.tiempo += PASO
   if (estado.tiempo < 0) return
   const motos = estado.motos
   const antes = motos.map(m => m.s)
-  motos.forEach((m, i) => mover(m, mandos[i]))
+  const orden=motos.map((m,i)=>m.ia==null ? mandos[i] : decidir(estado,m))
+  motos.forEach((m,i)=>{
+    if(m.fuera || m.s>=META) return
+    mover(m,orden[i])
+    trafico(estado,m,antes[i])
+  })
   // Interpolar el instante de paso en el tick del anfitrión.
   for(const [i,m] of motos.entries()) {
     const puerta=META*(m.pasos.length+1)/3
     if(antes[i]<puerta && m.s>=puerta)
       m.pasos.push(estado.tiempo-PASO*(m.s-puerta)/(m.s-antes[i]))
   }
-  const [a, b] = motos
-  if (b && !a.caida && !b.caida && Math.abs(a.z-b.z)<1 && Math.abs(a.s - b.s) < 1.8 && Math.abs(a.x - b.x) < .95) {
-    const medio = limitar((a.x + b.x) / 2, 1.1-pista.ancho, pista.ancho-1.1)
-    const mitad = a.x <= b.x ? -.48 : .48
-    a.x = medio + mitad
-    b.x = medio - mitad
+  for(const [i,a] of motos.entries()) for(let j=i+1;j<motos.length;j++) {
+    const b=motos[j]
+    if(a.fuera || b.fuera || a.caida || b.caida || a.s>=META || b.s>=META ||
+      Math.abs(a.z-b.z)>=1 || Math.abs(a.s-b.s)>=1.8 || Math.abs(a.x-b.x)>=.95) continue
+    const medio=limitar((a.x+b.x)/2,1.1-pista.ancho,pista.ancho-1.1)
+    const mitad=a.x<=b.x?-.48:.48
+    a.x=medio+mitad
+    b.x=medio-mitad
   }
-
-  motos.forEach(rozamiento)
-
-  // Resolver ambos intentos antes de aplicar daño permite golpes simultáneos.
-  const victimas = []
-  motos.forEach((m, i) => {
-    const lado = mandos[i] & GOLPE_I ? -1 : mandos[i] & GOLPE_D ? 1 : 0
-    if (!lado || m.caida || m.golpe > 0) return
-    m.lado = lado
-    m.golpe = .55
-    const otro = motos[1 - i]
-    if (otro && !otro.caida && alcanza(m, otro, lado)) victimas.push(otro)
+  motos.forEach(m=>{if(!m.fuera && m.s<META) rozamiento(m)})
+  // Resolver contactos antes de aplicar daño permite intercambiar golpes.
+  const victimas=[]
+  motos.forEach((m,i)=>{
+    const lado=orden[i]&GOLPE_I?-1:orden[i]&GOLPE_D?1:0
+    if(!lado || m.fuera || m.caida || m.golpe>0 || m.s>=META) return
+    m.lado=lado
+    m.golpe=.55
+    const otro=motos.find(o=>o!==m && !o.fuera && !o.caida && o.s<META && alcanza(m,o,lado))
+    if(otro) victimas.push([otro,i])
   })
-  for (const m of victimas) {
+  for(const [m,i] of victimas) {
+    if(m.caida) continue
+    m.enemigo=i
     perder(m,25)
-    if (m.caida) premio(motos[1-motos.indexOf(m)],35,'Derribo +35')
+    if(m.caida) {
+      motos[i].bajas=(motos[i].bajas||0)+1
+      premio(motos[i],35,'Derribo +35')
+    }
   }
-
-  // Fracción del paso al cruzar la meta. El valor 2 representa empate exacto.
-  const cruces = motos.map((m, i) => m.s >= META ? (META - antes[i]) / (m.s - antes[i]) : Infinity)
-  if (Math.min(...cruces) < Infinity)
-    estado.ganador = cruces[0] === cruces[1] ? 2 : cruces.indexOf(Math.min(...cruces))
+  reglas(estado)
+  if(estado.ganador>=0) return
+  if(rejilla(estado.modo)) {
+    if(motos[0].s<META) return
+    estado.puesto=posicion(estado,motos[0])
+    estado.ganador=motos.indexOf(motos.filter(o=>!o.fuera).sort((a,b)=>b.s-a.s)[0])
+    if(estado.modo==='arena') estado.final='Objetivo pendiente'
+    return
+  }
+  const cruces=motos.map(m=>m.pasos[2]??Infinity)
+  const primero=Math.min(...cruces)
+  if(primero<Infinity) {
+    estado.empate=cruces.filter(t=>t===primero).length>1
+    estado.ganador=cruces.indexOf(primero)
+  }
 }
 
 // El invitado sólo interpola posiciones recibidas, sin simular la física.
