@@ -259,3 +259,62 @@
   #asfalto #roce {top:32%}
   #asfalto #pausa {right:calc(4% + 92px)}
 }
+
+/* Atlas 06 · garaje y dirección opcional con cámara */
+#asfalto #garaje {
+  display:flex; align-items:center; gap:12px; pointer-events:auto;
+  padding:5px; background:#071427e8; border:1px solid #85e2ff55; border-radius:17px
+}
+#garaje div {display:grid;text-align:center;min-width:170px}
+#garaje strong {font-size:19px;color:#91f5ff;font-style:italic}
+#asfalto #garaje button {font-size:24px;padding:4px 14px}
+#asfalto #mandos {
+  margin:auto; padding:16px; width:min(390px,85vw); max-height:82dvh;
+  overflow:auto; touch-action:pan-y; background:#08172b; border:1px solid #75c4e7;
+  border-radius:20px; color:white; font-size:14px
+}
+#mandos[open] {display:grid;gap:8px}
+#mandos::backdrop {background:#061326bb}
+#mandos header {display:flex;justify-content:space-between;align-items:center;font-size:21px}
+#mandos p {margin:0;color:#c5d5e9;font-size:13px}
+#asfalto #mandos button {padding:9px;font-size:15px}
+#asfalto #hecho {background:#86f6ff;color:#081328}
+#visor {position:relative;width:min(192px,100%);margin:auto}
+#visor video {display:block;transform:scaleX(-1);width:100%;aspect-ratio:4/3;object-fit:cover}
+#visor::after {content:"";position:absolute;inset:36% 39%;border:2px solid #7dffff}
+#lectura {color:#88faff;text-align:center}
+#asfalto #senal {width:100%}
+#asfalto #visor[hidden] ~ #senal {display:none}
+#asfalto #apagar {position:absolute;bottom:32%;left:50%;transform:translateX(-50%);padding:7px;font-size:12px}
+#asfalto #ocultar {position:relative;z-index:3;min-width:36px;padding:4px;font-size:20px;color:#82f6ff}
+#asfalto.limpia #tacto, #asfalto.limpia #turbo, #asfalto.limpia.corriendo nav,
+#asfalto.optica.corriendo #inclinar, #asfalto.optica.corriendo #centrar {display:none}
+#asfalto.limpia #hud {margin-top:max(12px,env(safe-area-inset-top))}
+#asfalto.limpia #tramo {top:68px}
+#asfalto.limpia #pausa {top:68px;right:3%}
+#asfalto.limpia #apagar {bottom:5%}
+@media(max-width:440px) {
+  #asfalto #hud {gap:7px;font-size:14px}
+  #asfalto #hud meter {width:86px}
+  #asfalto #hud div {font-size:10px}
+  #asfalto #ajustes button {font-size:12px}
+}
+@media(max-height:500px) {
+  #asfalto #orbita {gap:4px}
+  #asfalto #garaje {position:absolute;left:2%;top:20%;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+  #garaje div {grid-row:1;grid-column:span 2;min-width:105px}
+  #asfalto #garaje span {display:none}
+  #asfalto #garaje strong {font-size:15px}
+  #asfalto #mandos {max-height:85dvh}
+}
+#asfalto #recuperar {
+  margin:auto; padding:22px; background:#08172b; color:white; border:1px solid #75c4e7;
+  border-radius:20px; text-align:center
+}
+#recuperar[open] {display:grid;gap:12px}
+#recuperar::backdrop {background:#061326bb}
+#recuperar span {color:#88faff}
+#asfalto button #visor {display:inline-block;width:36px;vertical-align:middle;margin-right:5px}
+#asfalto button #visor::after {border-width:1px}
+#asfalto #apagar {bottom:auto;top:24%;font-size:11px}
+#asfalto.limpia #apagar {top:auto;bottom:4%}

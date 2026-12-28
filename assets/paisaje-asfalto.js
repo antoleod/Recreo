@@ -94,8 +94,17 @@ export function paisaje(canvas) {
     sol.color.set({Alba:0xff9f85,Día:0xfff0cd,Ocaso:0xffc198,Noche:0x86aaff}[circuito.hora])
     canvas.dataset.clima=circuito.clima
   }
-  const pilotos=[prototipo(0xff5216,ligero),prototipo(0x14e3ef,ligero)]
-  pilotos.forEach(p=>escena.add(p.raiz))
+  // Sólo se construyen las combinaciones de piloto/modelo que se usan.
+  const garajes=[[],[]]
+  function elegir(i,id) {
+    const garaje=garajes[i]
+    if(!garaje[id]) {
+      const colores=i ? [0x14e3ef,0x389eff,0x4affc5] : [0xff5216,0xffcb24,0xda36ff]
+      garaje[id]=prototipo(colores[id],ligero,id)
+      escena.add(garaje[id].raiz)
+    }
+    return garaje[id]
+  }
   let escala=1
   function ajustar() {
     const limite=ligero ? 740000 : 2073600
@@ -127,7 +136,7 @@ export function paisaje(canvas) {
     }
     frames=0
   }
-  return (estado,yo,orbita=null)=>{
+  return (estado,yo,orbita=null,modelos=[])=>{
     regenerar()
     const retrato=camara.aspect<1
     const s=estado?.motos[yo].s ?? orbita?.s ?? 32
@@ -139,7 +148,11 @@ export function paisaje(canvas) {
     escena.fog.color.set(tunel ? 0x254872 : horizonte[circuito.hora])
     relleno.intensity=tunel?1.12:circuito.hora==='Noche'?1.26:1.75
     pista(s,motos,!!orbita)
-    pilotos.forEach((p,i)=>{
+    garajes.forEach((garaje,i)=>{
+      garaje.forEach(p=>p.raiz.visible=false)
+      if(!motos[i]) return
+      const id=modelos[i]
+      const p=elegir(i,id===1 || id===2 ? id : 0)
       const m=motos[i]
       p.raiz.visible=!!m && Math.abs(m.s-s)<145
       if(!p.raiz.visible) return

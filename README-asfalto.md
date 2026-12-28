@@ -12,7 +12,7 @@ python3 -m http.server 8080 --bind 0.0.0.0
 
 Abre http://localhost:8080/#asfalto o entra en Recreo y elige **Carreras y acción → Asfalto Salvaje**. Usa un navegador con WebGL 2 y aceleración gráfica. El protocolo file:// no sirve para los módulos ES.
 
-Pulsa **Jugar solo**. El gas es automático de inicio. Mantén **A fondo**, W o ↑ para acelerar más. En el menú, pulsa **Gas automático** para pasar a **Gas manual**. En ese modo debes mantener Gas, W o ↑ para acelerar. Usa P o el reloj para pausar y reiniciar en solitario. Frena con S o ↓ y gira con A/D o ←/→. Q golpea a la izquierda y E a la derecha. En el móvil pulsa **Activar giro** antes de la carrera o permite el sensor al iniciar una partida individual. Las flechas siguen disponibles. Sujeta el móvil recto, permite el acceso al sensor y gira como un volante. Pulsa **Giro activo** para apagarlo. La barra sobre **Centrar** muestra el giro detectado. Pulsa ese botón con el móvil recto para recalibrar. El sensor requiere HTTPS y nunca se envían lecturas del teléfono al otro jugador. Si sales al arcén pierdes velocidad. Al rozar una barrera se cancela el turbo y empieza la cuenta atrás de 20 segundos. Apartarse antes evita el choque. Tras el accidente reapareces en el centro a los 2 segundos. Gana quien cruza primero la meta. **Revancha** repite la carrera.
+Pulsa **Jugar solo**. El gas es automático de inicio. Mantén **A fondo**, W o ↑ para acelerar más. En **Controles y cámara**, pulsa **Gas automático** para pasar a **Gas manual**. En ese modo debes mantener Gas, W o ↑ para acelerar. Usa P o el reloj para pausar y reiniciar en solitario. Frena con S o ↓ y gira con A/D o ←/→. Q golpea a la izquierda y E a la derecha. En el móvil pulsa **Activar giro** antes de la carrera o permite el sensor al iniciar una partida individual. Las flechas siguen disponibles. Sujeta el móvil recto, permite el acceso al sensor y gira como un volante. Pulsa **Giro activo** para apagarlo. La barra sobre **Centrar** muestra el giro detectado. Pulsa ese botón con el móvil recto para recalibrar. El sensor requiere HTTPS y nunca se envían lecturas del teléfono al otro jugador. Si sales al arcén pierdes velocidad. Al rozar una barrera se cancela el turbo y empieza la cuenta atrás de 20 segundos. Apartarse antes evita el choque. Tras el accidente reapareces en el centro a los 2 segundos. Gana quien cruza primero la meta. **Revancha** repite la carrera.
 
 ## Dos dispositivos en la misma WiFi
 
@@ -39,7 +39,7 @@ Pulsa **Jugar solo**. El gas es automático de inicio. Mantén **A fondo**, W o 
 
 La única rama inspeccionada fue gh-pages. Contiene la compilación, sin fuentes de la aplicación original. El adaptador prep-asfalto.js añade una tarjeta a la primera categoría del menú normal y al filtro de acción. Los filtros de edad y personas del catálogo original no registran este juego. Si cambia el DOM del menú hay que revisar el adaptador. La ruta directa es #asfalto.
 
-El anfitrión simula a 60 pasos por segundo y comparte el estado unas 20 veces por segundo. El invitado solo envía una máscara de botones identificada por ronda, incluida la petición de revancha, e interpola las dos últimas muestras. Una conexión lenta puede producir saltos. El modo solo usa el mismo motor.
+El anfitrión simula a 60 pasos por segundo y comparte el estado unas 20 veces por segundo. El invitado envía el identificador de modelo y una máscara de botones identificada por ronda, incluida la petición de revancha, e interpola las dos últimas muestras. Una conexión lenta puede producir saltos. El modo solo usa el mismo motor.
 
 Three.js 0.172.0 y PeerJS 1.5.5 se incluyen como módulos ES locales compilados con esbuild. Las licencias están en assets/licencias-asfalto.txt. No hace falta npm para jugar.
 
@@ -54,3 +54,11 @@ git push origin gh-pages
 ```
 
 Con Pages configurado sobre la raíz de gh-pages, tras el despliegue la URL será https://antoleod.github.io/Recreo/#asfalto. Comprueba el despliegue en GitHub Actions y recarga el sitio para actualizar la caché. Si otro proyecto regenera esta rama, incorpora allí el adaptador y los archivos para no perderlos.
+
+## Atlas 06 · Garaje y controles
+
+- En **Garaje** cambia con ‹ y ›. El modelo se guarda al elegirlo. Los tres comparten las mismas físicas y alcance. Cada participante comunica su identificador de modelo al otro.
+- **Controles y cámara** reúne el gas y la pantalla limpia. Durante la carrera pulsa − para ocultar los mandos y + para restaurarlos. Arrastra horizontalmente para girar, abajo para frenar y arriba para turbo (gas en manual). Toca brevemente cada mitad para golpear.
+- Con el dispositivo fijo y luz frontal, pulsa **Activar cámara frontal**, concede permiso, centra los ojos y la nariz en el marco y pulsa **Calibrar cámara**. Comprueba las dos direcciones y pulsa **Listo**. Desplaza la cabeza lateralmente sin girar el dispositivo. Para sujetarlo como volante usa **Activar giro** con la cámara apagada.
+- La cámara experimental requiere HTTPS o localhost. Busca un patrón de contraste en la zona central. Con poca luz, cambios de postura o rotación de pantalla puede perderlo. Si falla, pulsa **Cámara · apagar** y usa las flechas. No se guarda ni transmite audio o vídeo. La cámara se apaga al ocultar la página, volver al menú o terminar la carrera.
+- El navegador guarda una carrera individual durante la marcha cada cuatro segundos de simulación, al pausar y al salir. Vuelve al mismo circuito, pulsa **Jugar solo**, elige **Continuar** y quita la pausa. Iniciar una nueva carrera individual reemplaza la copia. Borrar los datos del sitio elimina la copia, los ajustes y los récords. No hay sincronización entre dispositivos ni recuperación de salas.

@@ -183,7 +183,7 @@ function piloto(color, chapa) {
   return {grupo,animar}
 }
 
-export function prototipo(color, ligero) {
+export function prototipo(color, ligero, modelo=0) {
   const raiz = new T.Group(), cuerpo = new T.Group()
   raiz.add(cuerpo)
   const chapa = pbr(.36,.235)
@@ -191,12 +191,29 @@ export function prototipo(color, ligero) {
   // Quilla, falso depósito y silla forman una línea continua en S.
   fibra.perfil([[0,.707,-.84,.098,.072],[0,.584,-.512,.256,.227],[0,.51,-.21,.315,.312],
     [0,.495,.229,.27,.25],[0,.66,.55,.129,.114],[0,.841,.884,.068,.04]],carbono,16,.68)
-  panel.perfil([[0,.81,-1.207,.11,.035],[0,.876,-1.077,.274,.097],
-    [0,.922,-.807,.369,.174],[0,.89,-.62,.324,.173],
-    [0,.926,-.342,.285,.212],[0,.958,-.156,.264,.198],
-    [0,.877,.132,.179,.104],[0,.864,.294,.136,.049]],color,20,.72)
-  vidrio.perfil([[0,.957,-1.089,.117,.029],[0,1.063,-.88,.216,.063],
-    [0,1.165,-.704,.194,.042],[0,1.221,-.613,.163,.012]],0x182b48,14,.63)
+  const raid=modelo===1
+  if(modelo===0) {
+    panel.perfil([[0,.81,-1.207,.11,.035],[0,.876,-1.077,.274,.097],
+      [0,.922,-.807,.369,.174],[0,.89,-.62,.324,.173],
+      [0,.926,-.342,.285,.212],[0,.958,-.156,.264,.198],
+      [0,.877,.132,.179,.104],[0,.864,.294,.136,.049]],color,20,.72)
+    vidrio.perfil([[0,.957,-1.089,.117,.029],[0,1.063,-.88,.216,.063],
+      [0,1.165,-.704,.194,.042],[0,1.221,-.613,.163,.012]],0x182b48,14,.63)
+  } else {
+    fibra.perfil([[0,.76,-.15,.22,.115],[0,.8,.25,.19,.103],
+      [0,.83,.5,.18,.12],[0,.91,.74,.15,.08]],carbono,14,.62)
+    // Depósito corto y frontal separado del chasis. La Raid lleva cúpula
+    // alta y pico de navegación; la Víbora, una óptica baja y ancha.
+    panel.perfil([[0,.82,-.68,.17,.12],[0,.91,-.43,.34,.22],
+      [0,.935,-.17,.29,.2],[0,.87,.17,.16,.07]],color,16,.68)
+    panel.perfil([[0,raid?.92:.84,raid?-1.38:-1.08,.16,.034],
+      [0,.94,-.94,.29,.12],[0,.95,-.69,.23,.14]],color,16,.5)
+    vidrio.perfil([[0,.99,-1.05,.23,.05],[0,1.10,-.93,.26,.055],
+      [0,raid?1.41:1.15,-.82,.20,.012]],0x235077,16,.6)
+    luz.tubo([[-.21,1,-1.056],[0,.977,-1.09],[.21,1,-1.056]],.028,blanco,8,ejeY)
+    panel.perfil([[0,.90,.38,.21,.08],[0,1,.65,.26,.085],
+      [0,raid?1.02:1.13,raid?1.18:.88,.21,.042]],color,14,.6)
+  }
   fibra.perfil([[0,.923,.034,.16,.032],[0,.921,.264,.225,.058],
     [0,.989,.502,.207,.068],[0,1.057,.774,.145,.035]],oscuro,16,.67)
   metal.tubo([[-.377,1.087,-.677],[.377,1.087,-.677]],.025,acero,10,ejeY)
@@ -237,6 +254,28 @@ export function prototipo(color, ligero) {
       return [l*(.194+.041*Math.cos(a)),.493+i*.0057+.021*Math.sin(a),.481-i*.004+.032*Math.sin(a)]
     })
     metal.tubo(espira,.009,0xe29d4c,5, ejeY)
+    if(raid) {
+      // Alforjas rígidas biseladas, protecciones tubulares y doble firma vertical.
+      panel.perfil([[l*.32,.8,.44,.07,.11],[l*.37,.8,.59,.16,.23],
+        [l*.38,.81,1.04,.15,.22],[l*.38,.84,1.15,.12,.17]],color,12,.32)
+      fibra.perfil([[l*.37,.96,.53,.16,.055],[l*.38,.97,1.1,.16,.055]],carbono,12,.35)
+      luz.tubo([[l*.47,.94,1.16],[l*.47,.74,1.16],[l*.31,.74,1.16]],.023,freno)
+      metal.tubo([[l*.22,.8,-.66],[l*.44,.65,-.56],[l*.43,.33,-.32],[l*.25,.28,.1]],.033,plata)
+      panel.tubo([[l*.27,1.08,-.78],[l*.47,1.09,-.77],[l*.46,1.1,-.63]],.055,color)
+      continue
+    }
+    if(modelo===2) {
+      // Bastidor visto, escapes gemelos largos y aro luminoso de salida.
+      for(const y of [.42,.63]) {
+        metal.perfil([[l*.29,.35,-.32,.035],[l*.39,y,.33,.068],
+          [l*.4,y+.10,1.23,.092],[l*.4,y+.11,1.31,.08]],acero,16)
+        luz.perfil([[l*.4,y+.11,1.31,.078],[l*.4,y+.11,1.32,.078]],freno)
+        fibra.perfil([[l*.4,y+.11,1.32,.057],[l*.4,y+.11,1.33,.057]],oscuro)
+      }
+      panel.tubo([[l*.23,.76,-.62],[l*.37,.42,-.22],[l*.32,.79,-.08],[l*.23,.76,-.62]],.037,color)
+      luz.tubo([[0,1.14,.91],[l*.2,1.14,.91],[l*.27,1.02,.68]],.023,freno,8,ejeY)
+      continue
+    }
     // Panel superior afilado y respiradero negro entre los dos labios.
     panel.perfil([[l*.112,.81,-1.177,.021,.022],[l*.293,.845,-.96,.053,.092],
       [l*.345,.776,-.733,.077,.155],[l*.352,.662,-.488,.061,.17],
@@ -283,7 +322,7 @@ export function prototipo(color, ligero) {
   vidrio.malla(cuerpo,cristal)
   luz.malla(cuerpo,luces)
   const ruedas = [-.9,.9].map(z => {
-    const r = rueda(z<0 ? .127 : .184,color,ligero ? 32 : 56)
+    const r = rueda(z<0 ? .127 : modelo===2 ? .215 : .184,color,ligero ? 32 : 56)
     r.position.set(0,.387,z)
     cuerpo.add(r)
     return r
