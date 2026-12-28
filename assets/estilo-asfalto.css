@@ -1,0 +1,112 @@
+#asfalto {
+  --oro: #ff752e;
+  color: #eaf6ff;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  overflow: hidden;
+  background: #081328;
+  font: 600 16px/1.35 system-ui,sans-serif;
+  text-align: left;
+  user-select: none;
+  touch-action: none;
+}
+#asfalto [hidden] { display: none !important }
+#asfalto canvas, #asfalto .sombra { position:absolute; inset:0; width:100%; height:100%; z-index:-1 }
+#asfalto .sombra {
+  pointer-events:none;
+  background:linear-gradient(90deg,#050c1af7,#051127d6 31%,transparent 62%),radial-gradient(ellipse at 60% 48%,transparent 53%,#05112680);
+}
+#asfalto.corriendo .sombra, #asfalto.libre .sombra { background:radial-gradient(ellipse,transparent 58%,#040c207a) }
+#asfalto.libre canvas { touch-action:none;cursor:grab }
+#asfalto.libre canvas:active { cursor:grabbing }
+#asfalto.tocado { box-shadow:inset 0 0 80px #ff3155 }
+#asfalto nav { position:absolute;top:max(14px,env(safe-area-inset-top));left:4%;right:4%;display:flex;justify-content:space-between;z-index:2 }
+#asfalto button, #asfalto a, #asfalto input {
+  font:800 16px system-ui; color:inherit; border:1px solid #fff4; border-radius:12px;
+  min-width:0; padding:14px 18px; background:#081328d9; text-decoration:none; cursor:pointer;
+}
+#asfalto nav > * { font-size:14px; padding:9px 14px; border-radius:24px }
+#asfalto button:hover, #asfalto a:hover { border-color:var(--oro) }
+#asfalto button:active { transform:scale(.97) }
+#asfalto #inicio, #asfalto #fin { position:absolute;top:52%;left:8%;width:min(420px,43vw); transform:translateY(-50%) }
+#asfalto small { color:var(--oro); letter-spacing:.2em; font-weight:900 }
+#asfalto h1, #asfalto h2, #asfalto #cuenta {
+  margin:.16em 0; font:italic 1000 min(7.5vw,12vh)/.86 'Arial Black',Arial,sans-serif;
+  letter-spacing:-.035em; text-shadow:0 .06em #081328; transform:skew(-4deg); color:#eaf6ff;
+}
+#asfalto em { color:var(--oro) }
+#asfalto p { margin:22px 0; font-size:17px }
+#asfalto #opciones, #asfalto form { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+#asfalto form { grid-column:1/-1 }
+#asfalto input { background:#081328dc; user-select:text; cursor:text }
+#asfalto input::placeholder { color:#b4cde0 }
+#asfalto #solo, #asfalto #otra, #asfalto [data-m="1"] { background:var(--oro);color:#081328;border-color:transparent }
+#asfalto b { margin-left:6px }
+#asfalto footer { font-size:14px; color:#c3d6e8; margin-top:18px }
+#asfalto #aviso { color:#ffe291; font-size:15px; margin:12px 0 }
+#asfalto #espera strong { display:block; font-size:45px; letter-spacing:.18em }
+#asfalto #fin { left:50%;text-align:center;transform:translate(-50%,-50%);padding:30px 12px;background:#081328ed;border-radius:22px;width:min(94%,500px) }
+#asfalto #fin h2 { font-size:clamp(36px,6vw,68px) }
+#asfalto #hud { display:flex; align-items:center; gap:24px; justify-content:center; margin:15px auto; font-size:19px; text-shadow:0 2px 6px #211532 }
+#asfalto #hud div { display:grid;font-size:12px;text-transform:uppercase;letter-spacing:.1em }
+#asfalto meter { width:150px;height:20px;accent-color:#35e6f2 }
+#asfalto #cuenta { position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);font-size:min(11vw,90px);white-space:nowrap }
+#asfalto #tacto { position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:3%;right:3%;display:none;justify-content:space-between }
+#asfalto #tacto div { display:grid;grid-template-columns:1fr 1fr;gap:6px;width:min(44vw,214px) }
+#asfalto #tacto button { touch-action:none;padding:14px 4px;min-height:54px }
+#asfalto #tacto button:first-child { grid-column:span 2;background:#b72848e6 }
+@media (any-pointer:coarse),(max-width:760px) {
+  #asfalto #tacto { display:flex }
+  #asfalto footer { display:none }
+  #asfalto #hud { margin-top:65px; gap:12px;font-size:16px }
+  #asfalto meter { width:112px }
+}
+@media (max-aspect-ratio:1/1) {
+  #asfalto #inicio { left:6%;width:88%;top:auto;bottom:5%;transform:none }
+  #asfalto .sombra { background:linear-gradient(transparent 25%,#081328e6 63%,#081328) }
+  #asfalto h1 { font-size:min(15vw,10vh) }
+
+  #asfalto p { margin:14px 0;font-size:15px }
+}
+@media (max-height:560px) {
+  #asfalto #inicio { top:58%;width:min(430px,72vw);left:5% }
+  #asfalto #inicio p, #asfalto footer, #asfalto small { display:none }
+  #asfalto #inicio #aviso { display:block;margin:4px 0 }
+  #asfalto #inicio button, #asfalto input { padding:9px }
+  #asfalto h1 { font-size:12vh }
+  #asfalto #hud { margin-top:15px }
+}
+#asfalto small { display:flex;align-items:center;color:#35e6f2;gap:12px }
+#asfalto small i { width:26px;height:12px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,#35e6f2 0 6px, transparent 6px 9px) }
+#asfalto #ver { color:#95f8ff;background:transparent;border:0;padding:5px 0 }
+#asfalto #ver:hover { color:white }
+#asfalto #hud { font-variant-numeric:tabular-nums }
+#asfalto #hud strong { color:#fff }
+#asfalto #hud span { color:#8efaff }
+#asfalto #orbita { position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;padding:clamp(10px,3vw,26px);gap:10px }
+#asfalto .orb-bar, #asfalto .orb-ruta { pointer-events:auto;display:flex;gap:6px;max-width:100%;align-items:center }
+#asfalto .orb-ruta { margin-top:auto;background:#081328dc;padding:6px 10px;border-radius:16px;width:min(600px,98%);font-size:14px }
+#asfalto #orbita button { font-size:clamp(12px,2vw,15px);padding:10px clamp(6px,1.8vw,16px);border-radius:11px }
+#asfalto #orbita button:first-child { color:#35e6f2 }
+#asfalto #orbita label { flex:none;color:#b1faff }
+#asfalto #orbita span { font-size:13px;text-align:center;text-shadow:0 1px 5px #000 }
+#asfalto #km { flex:1;padding:0;accent-color:#ff752e;touch-action:none }
+#asfalto.corriendo nav { pointer-events:none }
+#asfalto.corriendo nav > * { pointer-events:auto }
+@media (max-height:560px) {
+  #asfalto small {display:none}
+  #asfalto #inicio {width:min(360px,48vw)}
+  #asfalto #inicio button {font-size:14px}
+}
+#asfalto #medidor { position:absolute;bottom:2px;right:4px;padding:3px 6px;background:#081328dc;color:#eaf6ff;font:11px monospace;pointer-events:none }
+#asfalto meter::-webkit-meter-bar { background:#081328b8;border:1px solid #eaf6ff66 }
+#asfalto meter::-webkit-meter-optimum-value { background:linear-gradient(90deg,#2386c6,#35e6f2) }
+#asfalto meter::-moz-meter-bar { background:#35e6f2 }
+#asfalto #hud { width:max-content;padding:6px 16px;border-radius:12px;background:#08132896 }
+#asfalto #cuenta { pointer-events:none }
+#asfalto.tocado .sombra { box-shadow:inset 0 0 70px #ff3155 }
+@media (max-width:620px) and (max-height:560px) {
+  #asfalto #hud { margin-top:53px;padding:3px 10px }
+  #asfalto #tacto button { min-height:40px;padding:7px }
+}

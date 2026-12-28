@@ -1,0 +1,56 @@
+# Asfalto Salvaje
+
+Prototipo estático para Recreo. Una carrera de 1.200 m, una moto en solitario o dos por WebRTC. No hay cuentas, guardado ni servidor de juego. El sonido es opcional.
+
+## Probar en local
+
+Desde la raíz del repositorio, con Python 3 instalado, ejecuta
+
+```sh
+python3 -m http.server 8080 --bind 0.0.0.0
+```
+
+Abre http://localhost:8080/#asfalto o entra en Recreo y elige **Carreras y acción → Asfalto Salvaje**. Usa un navegador con WebGL 2 y aceleración gráfica. El protocolo file:// no sirve para los módulos ES.
+
+Pulsa **Jugar solo**. Acelera con W o ↑, frena con S o ↓ y gira con A/D o ←/→. Q golpea a la izquierda y E a la derecha. En pantalla táctil mantén Gas y pulsa a la vez una dirección o un golpe. Si sales al arcén pierdes velocidad. Gana quien cruza primero la meta. **Revancha** repite la carrera.
+
+## Dos dispositivos en la misma WiFi
+
+1. Conecta ambos a una red de confianza con Internet. Abre https://antoleod.github.io/Recreo/#asfalto en los dos después de publicar. Para una prueba local usa http://IP_DEL_EQUIPO:8080/#asfalto sustituyendo IP_DEL_EQUIPO por la IP privada del equipo que ejecuta Python. En el móvil, localhost apunta al móvil. Si el navegador restringe WebRTC sobre HTTP, usa la URL HTTPS publicada.
+2. En el primero pulsa **Crear sala**. Comparte las cuatro cifras solo con la persona que vaya a jugar. El código identifica una sala y no es una contraseña.
+3. En el segundo introduce el código en **Código** y pulsa **Unirme**. La cuenta atrás arranca al conectarse. El anfitrión lleva la moto roja y el invitado la turquesa. Mantén ambas pestañas visibles y las pantallas encendidas.
+4. En resultados ambos deben pulsar **Revancha**. Si uno sale, el otro tendrá que crear o buscar una nueva sala.
+
+## Comprobar la partida
+
+1. Acelera con el invitado. La moto turquesa debe avanzar también en la pantalla del anfitrión. Comprueba después el movimiento de la roja desde el otro dispositivo.
+2. Sin acelerar, al salir mantén E en el anfitrión o Q en el invitado. Cuatro golpes de 25 agotan la estabilidad. La moto se levanta dos segundos después con 100 puntos. Golpear hacia fuera debe fallar. El alcance es de 2,85 m y el sector de 100° se centra en el lateral.
+3. Deja ganar a una moto. Contrasta los puestos y el tiempo de carrera, pide revancha en ambos y comprueba la nueva salida. Cierra la pestaña anfitriona para comprobar el aviso de desconexión.
+
+## Si falla la conexión
+
+- **Código inválido o sala inexistente.** Usa cuatro cifras entre 1000 y 9999. Verifica que el anfitrión sigue en espera. Si la sala está ocupada o el anfitrión salió, crea una nueva.
+- **No aparece el código.** Comprueba Internet y que la red permite HTTPS y WebSocket seguro hacia el servicio público de PeerJS. No hay que instalar un backend. Compartir WiFi sin Internet no basta para la señalización.
+- **Tiempo agotado.** Evita redes de invitados con aislamiento entre clientes. Comprueba que el cortafuegos permite el navegador y WebRTC en la red privada. Para la prueba local permite también TCP 8080 solo en esa red. No desactives el cortafuegos ni abras puertos del router a Internet.
+- **NAT restrictivo, VPN o red administrada.** Prueba otra red de confianza que permita WebRTC. Este prototipo usa la configuración ICE predeterminada de PeerJS y no opera un relé TURN propio. No se garantiza conexión en todas las redes.
+- **Anfitrión desconectado.** Si se cierra o suspende la pestaña se pierde la partida. Vuelve al menú y crea otra sala.
+
+## Integración y publicación
+
+La única rama inspeccionada fue gh-pages. Contiene la compilación, sin fuentes de la aplicación original. El adaptador prep-asfalto.js añade una tarjeta a la primera categoría del menú normal y al filtro de acción. Los filtros de edad y personas del catálogo original no registran este juego. Si cambia el DOM del menú hay que revisar el adaptador. La ruta directa es #asfalto.
+
+El anfitrión simula a 60 pasos por segundo y comparte el estado unas 20 veces por segundo. El invitado solo envía una máscara de botones identificada por ronda, incluida la petición de revancha, e interpola las dos últimas muestras. Una conexión lenta puede producir saltos. El modo solo usa el mismo motor.
+
+Three.js 0.172.0 y PeerJS 1.5.5 se incluyen como módulos ES locales compilados con esbuild. Las licencias están en assets/licencias-asfalto.txt. No hace falta npm para jugar.
+
+Desde la raíz, en la rama gh-pages, revisa y publica con
+
+```sh
+git status --short
+git add index.html sw.js README-asfalto.md assets/*-asfalto.*
+git diff --cached --stat
+git commit -m "Integra Asfalto Salvaje con Three.js y salas PeerJS para dos"
+git push origin gh-pages
+```
+
+Con Pages configurado sobre la raíz de gh-pages, tras el despliegue la URL será https://antoleod.github.io/Recreo/#asfalto. Comprueba el despliegue en GitHub Actions y recarga el sitio para actualizar la caché. Si otro proyecto regenera esta rama, incorpora allí el adaptador y los archivos para no perderlos.

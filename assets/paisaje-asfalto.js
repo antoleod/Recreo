@@ -1,0 +1,162 @@
+import * as T from './three-asfalto.js'
+import { centro, pendiente } from './motor-asfalto.js'
+import { prototipo } from './modelo-asfalto.js'
+import { altura, cuesta, ruta, ambiente } from './ruta-asfalto.js'
+
+// Mapa HDR propio de 128 × 64. Three genera y reutiliza el PMREM de las
+// dos bandas de luz, de modo que siguen el volumen al orbitar la cámara.
+function estudio() {
+  const datos=new Float32Array(128*64*4)
+  for(let y=0;y<64;y++) for(let x=0;x<128;x++) {
+    const cenit=y/64
+    const fria=y>38 && y<44 && x%54<36 ? 3.8 : 0
+    const sol=x>81 && x<90 && y>24 && y<54 ? 5 : 0
+    datos.set([.018+cenit*.34+fria*.57+sol,.023+cenit*.45+fria*.8+sol*.52,
+      .046+cenit*.72+fria+sol*.23,1],(x+y*128)*4)
+  }
+  const mapa=new T.DataTexture(datos,128,64,T.RGBAFormat,T.FloatType)
+  mapa.mapping=T.EquirectangularReflectionMapping
+  mapa.needsUpdate=true
+  return mapa
+}
+
+// Un pase de composición HDR en escritorio. El móvil renderiza directamente
+// al canvas y conserva el halo calculado en el material de la calzada.
+function acabado(renderer,ligero) {
+  if(ligero || !renderer.extensions.has('EXT_color_buffer_float')) return null
+  const buffer=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType})
+  const escena=new T.Scene(), camara=new T.OrthographicCamera(-1,1,1,-1,0,1)
+  const material=new T.ShaderMaterial({
+    uniforms:{ imagen:{value:buffer.texture} },
+    vertexShader:`varying vec2 v;
+      void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`,
+    fragmentShader:`
+    varying vec2 v;
+    uniform sampler2D imagen;
+    void main(){
+      vec2 texel=1./vec2(textureSize(imagen,0));
+      vec3 color=texture2D(imagen,v).rgb;
+      vec3 halo=vec3(0.);
+      for(int i=0;i<12;i++){
+        float a=float(i)*2.39996;
+        vec2 punto=v+texel*vec2(cos(a),sin(a))*(1.15+float(i)*.67);
+        vec3 muestra=texture2D(imagen,punto).rgb;
+        halo+=min(max(muestra-.83,0.),vec3(1.4));
+      }
+      gl_FragColor=vec4(color+halo*.033,1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+  })
+  escena.add(new T.Mesh(new T.PlaneGeometry(2,2),material))
+  return {buffer,pintar(){
+    renderer.setRenderTarget(null)
+    renderer.render(escena,camara)
+  }}
+}
+
+export function paisaje(canvas) {
+  const ligero=matchMedia('(pointer:coarse)').matches || innerWidth<780
+  const renderer=new T.WebGLRenderer({canvas,antialias:ligero,powerPreference:'high-performance'})
+  renderer.info.autoReset=false
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.08
+  const post=acabado(renderer,ligero)
+  const escena=new T.Scene()
+  escena.environment=estudio()
+  escena.environmentIntensity=.74
+  escena.fog=new T.Fog(0x986c86,42,ligero ? 165 : 210)
+  const camara=new T.PerspectiveCamera(54,1,.045,320)
+  const sol=new T.DirectionalLight(0xffc198,2.4)
+  sol.position.set(6,7,-4)
+  const relleno=new T.HemisphereLight(0xc9eaff,0x51405e,1.52)
+  const contra=new T.DirectionalLight(0x7edfff,2.1)
+  contra.position.set(-5,3,4)
+  escena.add(sol,relleno,contra)
+  const pista=ruta(escena,ligero)
+  const pilotos=[prototipo(0xff5216,ligero),prototipo(0x14e3ef,ligero)]
+  pilotos.forEach(p=>escena.add(p.raiz))
+  let escala=1
+  function ajustar() {
+    const limite=ligero ? 740000 : 2073600
+    renderer.setPixelRatio(escala*Math.min(devicePixelRatio,1.5,Math.sqrt(limite/(innerWidth*innerHeight))))
+    renderer.setSize(innerWidth,innerHeight,false)
+    post?.buffer.setSize(canvas.width,canvas.height)
+    camara.aspect=innerWidth/innerHeight
+  }
+  ajustar()
+  addEventListener('resize',ajustar)
+  const medirHUD = new URLSearchParams(location.search).has('medir')
+  const datos = document.createElement('output')
+  if (medirHUD) {
+    datos.id='medidor'
+    canvas.parentElement.append(datos)
+  }
+  let frames=0, inicio=0
+  // Solo se adapta en carrera. No medir el tiempo que se pasa leyendo el menú.
+  function medir(corriendo) {
+    if(!corriendo) { frames=0; return }
+    const ahora=performance.now()
+    if(!frames) inicio=ahora
+    if(++frames<46) return
+    const fps=45000/(ahora-inicio)
+    canvas.dataset.fps=fps.toFixed(1)
+    if(fps<(ligero ? 26 : 49) && escala>.72) {
+      escala=Math.max(.72,escala-.14)
+      ajustar()
+    }
+    frames=0
+  }
+  return (estado,yo,orbita=null)=>{
+    const retrato=camara.aspect<1
+    const s=estado?.motos[yo].s ?? orbita?.s ?? 32
+    const motos=estado?.motos ?? [{s,x:0,portada:!orbita}]
+    const x=centro(s)+motos[yo].x, y=altura(s)
+    const tunel=ambiente(s)==='Galería'
+    sol.intensity=tunel ? .36 : 2.4
+    escena.fog.color.set(tunel ? 0x254872 : 0x986c86)
+    pista(s,motos,!!orbita)
+    pilotos.forEach((p,i)=>{
+      const m=motos[i]
+      p.raiz.visible=!!m && Math.abs(m.s-s)<145
+      if(!p.raiz.visible) return
+      p.pose(estado ? m : null)
+      p.raiz.position.set(centro(m.s)+m.x,altura(m.s)+.013,-m.s)
+      p.raiz.rotation.order='YXZ'
+      p.raiz.rotation.y=-Math.atan(pendiente(m.s))-(m.giro||0)*.20
+      p.raiz.rotation.x=Math.atan(cuesta(m.s))
+      if (!estado && !orbita) p.raiz.rotation.y=-.91
+    })
+    let dx=0,dy=0
+    if(estado) {
+      const d=(retrato?7.55:4.60)+motos[yo].v*.008
+      camara.fov=(retrato?55:60)+motos[yo].v*.074
+      camara.position.set(x-pendiente(s)*d,altura(s-d)+2.22,-s+d)
+      camara.lookAt(centro(s+15)+motos[yo].x*.83,altura(s+15)-.61,-s-15)
+    } else {
+      const a=orbita?.angulo ?? .12
+      const elev=orbita?.elevacion ?? .156
+      const radio=orbita?.radio ?? (retrato?9.14:4.34)
+      const d=radio*Math.cos(elev)
+      camara.fov=orbita ? 39 : 36
+      camara.position.set(x+d*Math.sin(a),y+.63+radio*Math.sin(elev),-s+d*Math.cos(a))
+      camara.lookAt(x,y+.623,-s)
+      if(!orbita) {
+        dx=retrato ? 0 : -.373
+        dy=retrato ? -.417 : .117
+      }
+    }
+    camara.updateProjectionMatrix()
+    camara.projectionMatrix.elements[8]=dx
+    camara.projectionMatrix.elements[9]=dy
+    renderer.info.reset()
+    if(post) renderer.setRenderTarget(post.buffer)
+    renderer.render(escena,camara)
+    post?.pintar()
+    const {calls,triangles}=renderer.info.render
+    canvas.dataset.render=JSON.stringify({calls,triangles,ancho:canvas.width,alto:canvas.height,halo:!!post})
+    medir(estado && estado.ganador<0)
+    if (medirHUD) datos.textContent = (estado ? (canvas.dataset.fps || '…')+' FPS · ' : '') +
+      calls+' llamadas · '+triangles+' triángulos · '+canvas.width+'×'+canvas.height
+  }
+}
