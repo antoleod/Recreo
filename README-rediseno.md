@@ -143,7 +143,7 @@ git commit -m "Integra Asfalto Salvaje y el circuito Marea 09"
 git push origin gh-pages
 ```
 
-Si ya están los archivos en el directorio, omitir las dos órdenes git apply. Una vez publicado en Pages desde la raíz de la rama, la ruta es https://antoleod.github.io/Recreo/#asfalto.
+Si ya están los archivos en el directorio, omitir las dos órdenes git apply. Una vez publicado en Pages desde la raíz de la rama, la ruta es https://oryxen.cloud/Recreo/#asfalto.
 
 Para volver solo al aspecto original conservando el juego, ejecutar desde una copia limpia de la versión entregada con rediseno.patch disponible en el directorio superior.
 
