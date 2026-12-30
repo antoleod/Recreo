@@ -28,7 +28,7 @@ Pulsa **Carrera** o elige otra prueba en **Modos y marcas** y toca su nombre en 
 
 ## De dos a cuatro dispositivos en la misma WiFi
 
-1. Conecta los dispositivos a una red de confianza con Internet. Abre https://antoleod.github.io/Recreo/#asfalto en todos. Para una prueba local usa http://IP_DEL_EQUIPO:8080/#asfalto sustituyendo IP_DEL_EQUIPO por la IP privada del equipo que ejecuta Python. En el móvil, localhost apunta al móvil. Si el navegador restringe WebRTC sobre HTTP, usa la URL HTTPS publicada.
+1. Conecta los dispositivos a una red de confianza con Internet. Abre https://oryxen.cloud/Recreo/#asfalto en todos. Para una prueba local usa http://IP_DEL_EQUIPO:8080/#asfalto sustituyendo IP_DEL_EQUIPO por la IP privada del equipo que ejecuta Python. En el móvil, localhost apunta al móvil. Si el navegador restringe WebRTC sobre HTTP, usa la URL HTTPS publicada.
 2. En el primero entra en **Modos y marcas**, elige 2, 3 o 4 participantes, pulsa **Listo** y después **Crear sala**. Comparte las cuatro cifras solo con los participantes. El código identifica una sala y no es una contraseña.
 3. En cada invitado introduce las cifras en **Código** y pulsa **Unirme**. La cuenta atrás arranca al completarse la sala. Todos descargan la configuración de circuito del anfitrión. Mantén ambas pestañas visibles y las pantallas encendidas.
 4. En resultados todos deben pulsar **Revancha**. Si uno sale se cierra la sala.
@@ -65,7 +65,7 @@ git commit -m "Integra Asfalto Salvaje con Three.js y salas PeerJS para cuatro"
 git push origin gh-pages
 ```
 
-Con Pages configurado sobre la raíz de gh-pages, tras el despliegue la URL será https://antoleod.github.io/Recreo/#asfalto. Comprueba el despliegue en GitHub Actions y recarga el sitio para actualizar la caché. Si otro proyecto regenera esta rama, incorpora allí el adaptador y los archivos para no perderlos.
+Con Pages configurado sobre la raíz de gh-pages, tras el despliegue la URL será https://oryxen.cloud/Recreo/#asfalto. Comprueba el despliegue en GitHub Actions y recarga el sitio para actualizar la caché. Si otro proyecto regenera esta rama, incorpora allí el adaptador y los archivos para no perderlos.
 
 ## Atlas 06 · Garaje y controles
 
