@@ -1,6 +1,6 @@
 # Asfalto Salvaje · Atlas
 
-[Jugar en Recreo](https://antoleod.github.io/Recreo/#asfalto) · [Controles, red y solución de problemas](README-asfalto.md) · [Arte de Marea 09](README-rediseno.md)
+[Jugar en Recreo](https://oryxen.cloud/Recreo/#asfalto) · [Controles, red y solución de problemas](README-asfalto.md) · [Arte de Marea 09](README-rediseno.md)
 
 ## Atlas 05 · dirección y contacto con las barreras
 
